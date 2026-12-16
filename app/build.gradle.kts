@@ -10,7 +10,7 @@ kotlin {
 
 android {
     namespace = "ru.customdiary.app"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "ru.customdiary.app"
         minSdk = 26
