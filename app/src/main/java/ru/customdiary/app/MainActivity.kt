@@ -116,19 +116,18 @@ private fun CustomDiaryApp() {
                             itemCount = Tab.values().size,
                             selectedIndex = Tab.values().indexOf(selected),
                             onSelected = { index -> selected = Tab.values()[index] },
+                            // Use the library's measured Calm material as a whole.
+                            // Do not splice Ios27's Dark bar into Calm: that mixes two different presets.
+                            // Keep the selector at its measured default size so it reads as a lens,
+                            // not an oversized floating bubble.
                             style = GlassTabBarStyle.Calm(dark = true).copy(
-                                bar = GlassTabBarStyle.Ios27.bar,
-                                height = 68.dp,
-                                lensOverflow = 6.dp,
-                                lensExtraWidth = 22.dp,
-                                heldScale = 1.06f,
-                                heldLift = 0.08f,
-                                touchLift = true
+                                shape = RoundedCornerShape(percent = 50),
+                                height = 68.dp
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .shadow(18.dp, RoundedCornerShape(percent = 50), clip = false),
+                                .shadow(15.dp, RoundedCornerShape(percent = 50), clip = false),
                             motionEnabled = true
                         ) { index, isSelected ->
                             val tab = Tab.values()[index]
