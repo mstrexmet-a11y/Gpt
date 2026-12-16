@@ -16,7 +16,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 2
-        versionName = "0.2.0"
+        versionName = "0.2.1"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -33,6 +33,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("dev.shayxo.liquidglass:liquidglass:1.0.0")
+    implementation("dev.shayxo.liquidglass:liquidglass:0.2.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
