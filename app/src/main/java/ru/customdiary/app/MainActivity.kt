@@ -274,7 +274,8 @@ private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         itemCount = items.size,
         selectedIndex = selected,
         onSelected = onSelect,
-        style = GlassTabBarStyle.CalmClear(dark = true).copy(
+        style = GlassTabBarStyle.Calm(dark = true).copy(
+            bar = GlassTabBarStyle.Ios27.bar,
             height = 68.dp,
             lensOverflow = 6.dp,
             lensExtraWidth = 22.dp,
