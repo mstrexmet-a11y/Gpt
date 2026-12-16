@@ -42,7 +42,17 @@ import java.util.Locale
 private val Bg = Color(0xFF080B14)
 private val Surface = Color(0xFF20283A).copy(alpha = 0.62f)
 private val Surface2 = Color(0xFF303B52).copy(alpha = 0.72f)
-private val Accent = Color(0xFFAA9BFF)
+private val AccentState = mutableStateOf(Color(0xFFAA9BFF))
+private val Accent: Color get() = AccentState.value
+private val GlassEnabledState = mutableStateOf(true)
+
+private fun accentFor(name: String): Color = when (name) {
+    "blue" -> Color(0xFF70B7FF)
+    "mint" -> Color(0xFF72E0C0)
+    "pink" -> Color(0xFFFF8FC7)
+    "orange" -> Color(0xFFFFB36B)
+    else -> Color(0xFFAA9BFF)
+}
 private val Mint = Color(0xFF72E0C0)
 private val TextMain = Color(0xFFF5F5FC)
 private val TextMuted = Color(0xFF9BA4B8)
@@ -89,7 +99,22 @@ private val tasks = listOf(
 
 @Composable
 private fun CustomDiaryApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("custom_diary_settings", android.content.Context.MODE_PRIVATE) }
     var selected by remember { mutableStateOf(Tab.HOME) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showQuarterGrades by remember { mutableStateOf(false) }
+    var glassEnabled by remember { mutableStateOf(prefs.getBoolean("glass_enabled", true)) }
+    var accentName by remember { mutableStateOf(prefs.getString("accent_name", "violet") ?: "violet") }
+
+    SideEffect {
+        GlassEnabledState.value = glassEnabled
+        AccentState.value = accentFor(accentName)
+    }
+    LaunchedEffect(glassEnabled, accentName) {
+        prefs.edit().putBoolean("glass_enabled", glassEnabled).putString("accent_name", accentName).apply()
+    }
+
     LiquidGlassTheme(dark = true, background = Bg, renderScale = 1f) {
         MaterialTheme(colorScheme = darkColorScheme(
             primary = Accent, secondary = Mint, background = Bg, surface = Surface,
@@ -111,66 +136,123 @@ private fun CustomDiaryApp() {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
-                        GlassTabBar(
-                            itemCount = Tab.values().size,
-                            selectedIndex = Tab.values().indexOf(selected),
-                            onSelected = { index -> selected = Tab.values()[index] },
-                            // iOS 27-inspired tab bar: V3 uses the measured tab-bar material
-                            // and a deforming selector, rather than a scaled floating pill.
-                            // Keep the outer silhouette a true capsule and avoid an extra halo shadow:
-                            // the glass shader supplies the dark contour and specular rim.
-                            style = GlassTabBarStyle.V3(dark = true).let { base ->
-                                base.copy(
-                                    // Give the resting plate a little more visible glass character:
-                                    // a restrained backdrop blur, a clearer bend and a brighter rim.
-                                    // Keep the tint dark and the optical changes subtle.
-                                    bar = base.bar.copy(
-                                        backdropBlur = 2.5.dp,
-                                        refractionDepth = 9.dp,
-                                        dispersion = 0.018f,
-                                        bevel = 1.6.dp,
-                                        specular = 0.22f,
-                                        specularPower = 3.2f,
-                                        edgeLight = 6.4f,
-                                        mirror = 0.08f,
-                                        tint = Color(0xFF182238).copy(alpha = 0.30f)
-                                    ),
-                                    shape = RoundedCornerShape(percent = 50),
-                                    height = 64.dp
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            motionEnabled = true
-                        ) { index, isSelected ->
-                            val tab = Tab.values()[index]
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                        if (glassEnabled) {
+                            GlassTabBar(
+                                itemCount = Tab.values().size,
+                                selectedIndex = Tab.values().indexOf(selected),
+                                onSelected = { index -> selected = Tab.values()[index] },
+                                // Keep the glass lens optical after release. The resting selector uses
+                                // the same clear material as the held lens instead of the library's
+                                // intentionally flat inset. Fixed geometry prevents press-time wobble.
+                                style = GlassTabBarStyle.V3(dark = true).let { base ->
+                                    base.copy(
+                                        bar = base.bar.copy(
+                                            backdropBlur = 2.dp,
+                                            refractionDepth = 8.dp,
+                                            dispersion = 0.014f,
+                                            bevel = 1.4.dp,
+                                            specular = 0.20f,
+                                            specularPower = 3.2f,
+                                            edgeLight = 6.0f,
+                                            mirror = 0.06f,
+                                            tint = Color(0xFF182238).copy(alpha = 0.28f)
+                                        ),
+                                        pill = base.lens.copy(
+                                            heldLens = 1f,
+                                            rawShare = 0.07f,
+                                            rawBlur = 12.dp,
+                                            specular = 0.22f,
+                                            bevel = 1.3.dp
+                                        ),
+                                        lens = base.lens.copy(
+                                            rawShare = 0.09f,
+                                            rawBlur = 12.dp,
+                                            specular = 0.34f
+                                        ),
+                                        shape = RoundedCornerShape(percent = 50),
+                                        height = 66.dp,
+                                        heldScale = 1f,
+                                        heldLift = 0f,
+                                        touchLift = false,
+                                        selectedScale = 1f,
+                                        lensOverflow = 3.dp,
+                                        lensExtraWidth = 18.dp,
+                                        itemsFollowBarPress = false
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                motionEnabled = true
+                            ) { index, isSelected ->
+                                val tab = Tab.values()[index]
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        tab.icon, contentDescription = tab.title,
+                                        tint = if (isSelected) Accent else TextMuted,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        tab.title,
+                                        color = if (isSelected) Accent else TextMuted,
+                                        fontSize = 9.sp,
+                                        lineHeight = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        } else {
+                            NavigationBar(
+                                containerColor = Color(0xFF151C2B),
+                                contentColor = TextMain
                             ) {
-                                Icon(
-                                    tab.icon, contentDescription = tab.title,
-                                    tint = if (isSelected) Accent else TextMuted,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                                Text(tab.title, color = if (isSelected) Accent else TextMuted, fontSize = 9.sp, maxLines = 1)
+                                Tab.values().forEach { tab ->
+                                    NavigationBarItem(
+                                        selected = selected == tab,
+                                        onClick = { selected = tab },
+                                        icon = { Icon(tab.icon, contentDescription = tab.title) },
+                                        label = { Text(tab.title, maxLines = 1, fontSize = 10.sp) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = Accent,
+                                            selectedTextColor = Accent,
+                                            indicatorColor = Accent.copy(alpha = .16f),
+                                            unselectedIconColor = TextMuted,
+                                            unselectedTextColor = TextMuted
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
                 ) { padding ->
                     Box(Modifier.fillMaxSize().padding(padding)) {
-                        Crossfade(
-                            targetState = selected,
-                            animationSpec = tween(durationMillis = 160),
-                            label = "diary-page-transition"
-                        ) { tab ->
-                            when (tab) {
-                                Tab.HOME -> HomeScreen { selected = Tab.GRADES }
-                                Tab.GRADES -> GradesScreen()
-                                Tab.SCHEDULE -> ScheduleScreen()
-                                Tab.HOMEWORK -> HomeworkScreen()
-                                Tab.ATTENDANCE -> AttendanceScreen()
+                        when {
+                            showSettings -> SettingsScreen(
+                                glassEnabled = glassEnabled,
+                                onGlassEnabledChange = { glassEnabled = it },
+                                accentName = accentName,
+                                onAccentChange = { accentName = it },
+                                onBack = { showSettings = false }
+                            )
+                            showQuarterGrades -> QuarterGradesScreen(onBack = { showQuarterGrades = false })
+                            else -> Crossfade(
+                                targetState = selected,
+                                animationSpec = tween(durationMillis = 160),
+                                label = "diary-page-transition"
+                            ) { tab ->
+                                when (tab) {
+                                    Tab.HOME -> HomeScreen(
+                                        onOpenGrades = { selected = Tab.GRADES },
+                                        onOpenSettings = { showSettings = true }
+                                    )
+                                    Tab.GRADES -> GradesScreen(onOpenQuarterGrades = { showQuarterGrades = true })
+                                    Tab.SCHEDULE -> ScheduleScreen()
+                                    Tab.HOMEWORK -> HomeworkScreen()
+                                    Tab.ATTENDANCE -> AttendanceScreen()
+                                }
                             }
                         }
                     }
@@ -179,27 +261,26 @@ private fun CustomDiaryApp() {
         }
     }
 }
-
 /* Lightweight glass treatment for repeated rows: gradient + fine rim, no per-row shader. */
 /* Lightweight surface for repeated rows. Keep GPU refraction for key surfaces only,
    so scrolling stays smooth instead of running a full scene shader on every list item. */
 private fun Modifier.glassPanel(radius: Dp = 20.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return this
-        .clip(shape)
+    val enabled = GlassEnabledState.value
+    return this.clip(shape)
         .background(
-            Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = .105f),
-                    Color(0xFF879BCB).copy(alpha = .075f),
-                    Color(0xFF45577F).copy(alpha = .12f)
-                )
-            )
+            if (enabled) Brush.linearGradient(
+                listOf(Color.White.copy(alpha = .105f), Color(0xFF879BCB).copy(alpha = .075f), Color(0xFF45577F).copy(alpha = .12f))
+            ) else Brush.linearGradient(listOf(Surface, Surface))
         )
         .border(
             width = 0.8.dp,
             brush = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = .34f), Color.White.copy(alpha = .07f), Accent.copy(alpha = .20f))
+                listOf(
+                    Color.White.copy(alpha = if (enabled) .34f else .12f),
+                    Color.White.copy(alpha = .07f),
+                    Accent.copy(alpha = if (enabled) .20f else .08f)
+                )
             ),
             shape = shape
         )
@@ -208,15 +289,15 @@ private fun Modifier.glassPanel(radius: Dp = 20.dp): Modifier {
 /* Actual refractive material: used sparingly on the main summary surface. */
 private fun Modifier.liquidGlassPanel(radius: Dp = 24.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return this
-        .glassEffect(Glass.Regular, shape)
-        .border(
+    return if (GlassEnabledState.value) {
+        this.glassEffect(Glass.Regular, shape).border(
             width = 0.9.dp,
-            brush = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = .52f), Accent.copy(alpha = .25f), Color.White.copy(alpha = .12f))
-            ),
+            brush = Brush.linearGradient(listOf(Color.White.copy(alpha = .52f), Accent.copy(alpha = .25f), Color.White.copy(alpha = .12f))),
             shape = shape
         )
+    } else {
+        this.clip(shape).background(Surface).border(0.9.dp, Color.White.copy(alpha = .10f), shape)
+    }
 }
 
 @Composable
@@ -231,7 +312,7 @@ private fun Page(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun HomeScreen(onOpenGrades: () -> Unit) {
+private fun HomeScreen(onOpenGrades: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("ru")))
     Page {
@@ -241,11 +322,19 @@ private fun HomeScreen(onOpenGrades: () -> Unit) {
                 Text("Привет! 👋", color = TextMain, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                 Text(date.replaceFirstChar { it.uppercase() }, color = TextMuted, fontSize = 13.sp)
             }
-            Box(
-                Modifier.size(48.dp).glassPanel(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Person, null, tint = Accent, modifier = Modifier.size(25.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Box(
+                    Modifier.size(44.dp).glassPanel(22.dp).clickable { onOpenSettings() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Settings, "Настройки", tint = Accent, modifier = Modifier.size(22.dp))
+                }
+                Box(
+                    Modifier.size(44.dp).glassPanel(22.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Person, null, tint = Accent, modifier = Modifier.size(24.dp))
+                }
             }
         }
         Card(
@@ -288,7 +377,7 @@ private fun HomeScreen(onOpenGrades: () -> Unit) {
 }
 
 @Composable
-private fun GradesScreen() {
+private fun GradesScreen(onOpenQuarterGrades: () -> Unit) {
     Page {
         PageHeading("Оценки", "Твои результаты по предметам")
         Card(
@@ -304,6 +393,26 @@ private fun GradesScreen() {
                 Box(Modifier.size(58.dp).clip(CircleShape).background(Mint.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Star, null, tint = Mint, modifier = Modifier.size(30.dp))
                 }
+            }
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable { onOpenQuarterGrades() }.glassPanel(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Accent.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Calculate, null, tint = Accent)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Расчёт четвертной оценки", color = TextMain, fontWeight = FontWeight.SemiBold)
+                    Text("Добавляй оценки и проверяй средний балл", color = TextMuted, fontSize = 11.sp)
+                }
+                Icon(Icons.Default.ChevronRight, null, tint = TextMuted)
             }
         }
         grades.forEach { grade ->
@@ -439,5 +548,211 @@ private fun DemoNotice() {
         Icon(Icons.Default.Info, null, tint = Orange, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(9.dp))
         Text("Данные появятся после подключения к официальному порталу.", color = Orange, fontSize = 11.sp)
+    }
+}
+
+
+@Composable
+private fun SettingsScreen(
+    glassEnabled: Boolean,
+    onGlassEnabledChange: (Boolean) -> Unit,
+    accentName: String,
+    onAccentChange: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    Page {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Назад", tint = TextMain) }
+            PageHeading("Настройки", "Внешний вид и поведение приложения")
+        }
+        Column(Modifier.fillMaxWidth().glassPanel(20.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Жидкое стекло", color = TextMain, fontWeight = FontWeight.SemiBold)
+                    Text("Прозрачные панели, блики и преломление", color = TextMuted, fontSize = 11.sp)
+                }
+                Switch(checked = glassEnabled, onCheckedChange = onGlassEnabledChange)
+            }
+            Text(
+                if (glassEnabled) "Включён стеклянный интерфейс" else "Обычный интерфейс без жидкого стекла",
+                color = if (glassEnabled) Mint else TextMuted,
+                fontSize = 12.sp
+            )
+        }
+        Column(Modifier.fillMaxWidth().glassPanel(20.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Цвет акцента", color = TextMain, fontWeight = FontWeight.SemiBold)
+            Text("Цвет выделения вкладок, кнопок и важных элементов", color = TextMuted, fontSize = 11.sp)
+            val choices = listOf(
+                "violet" to ("Фиолетовый" to Color(0xFFAA9BFF)),
+                "blue" to ("Синий" to Color(0xFF70B7FF)),
+                "mint" to ("Мятный" to Color(0xFF72E0C0)),
+                "pink" to ("Розовый" to Color(0xFFFF8FC7)),
+                "orange" to ("Оранжевый" to Color(0xFFFFB36B))
+            )
+            choices.forEach { (key, pair) ->
+                val (label, color) = pair
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(if (accentName == key) color.copy(alpha = .13f) else Color.Transparent)
+                        .clickable { onAccentChange(key) }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(22.dp).clip(CircleShape).background(color))
+                    Spacer(Modifier.width(12.dp))
+                    Text(label, color = TextMain, modifier = Modifier.weight(1f))
+                    if (accentName == key) Icon(Icons.Default.Check, null, tint = color)
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().glassPanel(18.dp).padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("О приложении", color = TextMain, fontWeight = FontWeight.SemiBold)
+            Text("Custom Diary · тестовая версия", color = TextMuted, fontSize = 12.sp)
+            Text("Оценки, расписание и задания пока демонстрационные — синхронизация с порталом ещё не подключена.", color = Orange, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun QuarterGradesScreen(onBack: () -> Unit) {
+    val subjects = listOf("Алгебра", "Геометрия", "Русский язык", "Литература", "География", "История", "Английский язык", "Физика", "Биология")
+    val sampleMarks = mapOf(
+        "Алгебра" to listOf(5, 4, 5, 4, 5, 5),
+        "Геометрия" to listOf(4, 5, 4, 4),
+        "Русский язык" to listOf(4, 5, 4, 5, 4),
+        "Литература" to listOf(5, 5, 4, 5),
+        "География" to listOf(5, 4, 5, 5),
+        "История" to listOf(5, 4, 5),
+        "Английский язык" to listOf(4, 5, 5, 4, 5),
+        "Физика" to listOf(4, 4, 5, 3),
+        "Биология" to listOf(5, 4, 5, 5)
+    )
+    var term by remember { mutableStateOf("Четверть") }
+    var selectedSubject by remember { mutableStateOf(subjects.first()) }
+    var markMenu by remember { mutableStateOf(false) }
+    var calculated by remember { mutableStateOf(false) }
+    val additionsBySubject = remember { mutableStateMapOf<String, androidx.compose.runtime.snapshots.SnapshotStateList<Int>>() }
+    val added = additionsBySubject.getOrPut(selectedSubject) { mutableStateListOf() }
+    val baseMarks = sampleMarks[selectedSubject].orEmpty()
+    val allMarks = baseMarks + added
+    val average = if (allMarks.isEmpty()) 0.0 else allMarks.average()
+    val predicted = when {
+        allMarks.isEmpty() -> "—"
+        average >= 4.5 -> "5"
+        average >= 3.5 -> "4"
+        average >= 2.5 -> "3"
+        else -> "2"
+    }
+
+    Page {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Назад", tint = TextMain) }
+            PageHeading("Расчёт оценки", "Проверь, что может выйти за период")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Четверть", "Триместр").forEach { option ->
+                FilterChip(
+                    selected = term == option,
+                    onClick = { term = option; calculated = false },
+                    label = { Text(option) }
+                )
+            }
+        }
+        Text("Выбери предмет", color = TextMain, fontWeight = FontWeight.SemiBold)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            subjects.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { subject ->
+                        val marks = sampleMarks[subject].orEmpty()
+                        val avg = if (marks.isEmpty()) 0.0 else marks.average()
+                        Card(
+                            modifier = Modifier.weight(1f).clickable {
+                                selectedSubject = subject
+                                calculated = false
+                            }.border(
+                                1.dp,
+                                if (selectedSubject == subject) Accent.copy(alpha = .75f) else Color.White.copy(alpha = .08f),
+                                RoundedCornerShape(15.dp)
+                            ),
+                            colors = CardDefaults.cardColors(containerColor = if (selectedSubject == subject) Accent.copy(alpha = .12f) else Surface),
+                            shape = RoundedCornerShape(15.dp)
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(subject, color = TextMain, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                Text("Средний: %.2f".format(Locale.US, avg), color = TextMuted, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().glassPanel(20.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("$selectedSubject · $term", color = TextMain, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text("Оценки за период", color = TextMuted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                baseMarks.forEach { mark ->
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = .10f)), contentAlignment = Alignment.Center) {
+                        Text(mark.toString(), color = TextMain, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Text("Добавленные тобой оценки", color = TextMuted, fontSize = 12.sp)
+            if (added.isEmpty()) {
+                Text("Пока ничего не добавлено", color = TextMuted, fontSize = 11.sp)
+            } else {
+                added.forEachIndexed { index, mark ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Оценка $mark", color = TextMain, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { added.removeAt(index); calculated = false }) {
+                            Icon(Icons.Default.Close, "Убрать оценку", tint = Orange)
+                        }
+                    }
+                }
+            }
+            Box {
+                OutlinedButton(onClick = { markMenu = true }) {
+                    Icon(Icons.Default.Add, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Добавить оценку")
+                }
+                DropdownMenu(expanded = markMenu, onDismissRequest = { markMenu = false }) {
+                    (2..5).forEach { mark ->
+                        DropdownMenuItem(
+                            text = { Text("Добавить $mark") },
+                            onClick = {
+                                added.add(mark)
+                                markMenu = false
+                                calculated = false
+                            }
+                        )
+                    }
+                }
+            }
+            Divider(color = Color.White.copy(alpha = .12f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Средний балл", color = TextMuted)
+                Text(if (allMarks.isEmpty()) "—" else "%.2f".format(Locale.US, average), color = TextMain, fontWeight = FontWeight.Bold)
+            }
+            Button(
+                onClick = { calculated = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Bg)
+            ) {
+                Icon(Icons.Default.Calculate, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Рассчитать")
+            }
+            if (calculated) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Предварительный результат", color = TextMuted, fontSize = 11.sp)
+                        Text("Ориентировочная оценка: $predicted", color = Accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Icon(Icons.Default.AutoGraph, null, tint = Accent, modifier = Modifier.size(28.dp))
+                }
+                Text("Это математический прогноз по среднему арифметическому, а не официальная четвертная оценка учителя.", color = Orange, fontSize = 10.sp)
+            }
+        }
+        DemoNotice()
     }
 }
