@@ -37,6 +37,7 @@ private val Background = Color(0xFF080B13)
 private val PrimaryText = Color(0xFFF4F5FC)
 private val MutedText = Color(0xFF929CB2)
 private val Accent = Color(0xFF9B8CFF)
+private val Mint = Color(0xFF72E0C0)
 private val GlassFill = Color(0x22FFFFFF)
 
 class MainActivity : ComponentActivity() {
@@ -78,13 +79,21 @@ private fun LiquidgramApp() {
         onBackground = PrimaryText,
         onSurface = PrimaryText
     )) {
-        Box(Modifier.fillMaxSize().background(Background)) {
-            Box(Modifier.align(Alignment.TopEnd).offset(80.dp, (-100).dp).size(280.dp)
-                .background(Brush.radialGradient(listOf(Accent.copy(alpha = .28f), Color.Transparent)), CircleShape)
-                .blur(35.dp))
-            Box(Modifier.align(Alignment.BottomStart).offset((-100).dp, 100.dp).size(300.dp)
-                .background(Brush.radialGradient(listOf(Color(0xFF397C9C).copy(alpha = .22f), Color.Transparent)), CircleShape)
-                .blur(40.dp))
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(
+                    listOf(Color(0xFF111B32), Color(0xFF080B14), Color(0xFF171329))
+                )
+            )
+        ) {
+            Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 105.dp, y = (-95).dp).size(300.dp)
+                    .background(Brush.radialGradient(listOf(Accent.copy(alpha = .34f), Color.Transparent)), CircleShape)
+            )
+            Box(
+                Modifier.align(Alignment.BottomStart).offset(x = (-115).dp, y = 110.dp).size(320.dp)
+                    .background(Brush.radialGradient(listOf(Mint.copy(alpha = .22f), Color.Transparent)), CircleShape)
+            )
 
             if (selectedChat != null) {
                 ConversationScreen(chat = selectedChat!!, onBack = { selectedChat = null })
