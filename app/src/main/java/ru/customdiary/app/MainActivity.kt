@@ -119,10 +119,26 @@ private fun CustomDiaryApp() {
                             // and a deforming selector, rather than a scaled floating pill.
                             // Keep the outer silhouette a true capsule and avoid an extra halo shadow:
                             // the glass shader supplies the dark contour and specular rim.
-                            style = GlassTabBarStyle.V3(dark = true).copy(
-                                shape = RoundedCornerShape(percent = 50),
-                                height = 64.dp
-                            ),
+                            style = GlassTabBarStyle.V3(dark = true).let { base ->
+                                base.copy(
+                                    // Give the resting plate a little more visible glass character:
+                                    // a restrained backdrop blur, a clearer bend and a brighter rim.
+                                    // Keep the tint dark and the optical changes subtle.
+                                    bar = base.bar.copy(
+                                        backdropBlur = 2.5.dp,
+                                        refractionDepth = 9.dp,
+                                        dispersion = 0.018f,
+                                        bevel = 1.6.dp,
+                                        specular = 0.22f,
+                                        specularPower = 3.2f,
+                                        edgeLight = 6.4f,
+                                        mirror = 0.08f,
+                                        tint = Color(0xFF182238).copy(alpha = 0.30f)
+                                    ),
+                                    shape = RoundedCornerShape(percent = 50),
+                                    height = 64.dp
+                                )
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp),
