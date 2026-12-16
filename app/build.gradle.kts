@@ -12,11 +12,11 @@ android {
     namespace = "ru.customdiary.app"
     compileSdk = 37
     defaultConfig {
-        applicationId = "ru.customdiary.app"
+        applicationId = "ru.liquidgram.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 1
+        versionName = "0.1.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -33,6 +33,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("dev.shayxo.liquidglass:liquidglass:1.0.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
