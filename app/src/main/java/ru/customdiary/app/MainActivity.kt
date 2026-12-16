@@ -3,9 +3,13 @@ package ru.customdiary.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -257,29 +262,87 @@ private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         Triple("Настройки", Icons.Default.Settings, 2),
         Triple("Профиль", Icons.Default.Person, 3)
     )
+    val animatedSelection by animateFloatAsState(
+        targetValue = selected.toFloat(),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+        label = "liquidgram-tab-lens"
+    )
+
+    // Same lightweight glass shelf used by Custom Diary: layered gradient + bright rim.
+    // The refractive shader is deliberately not applied to this moving navigation shelf.
     Row(
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .liquidGlassPanel(32.dp)
-            .padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+            .glassPanel(32.dp)
+            .padding(5.dp)
     ) {
-        items.forEach { (label, icon, index) ->
-            val active = selected == index
-            Column(
-                modifier = Modifier.weight(1f)
+        BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
+            val itemWidth = maxWidth / items.size
+            Box(
+                Modifier.offset(x = itemWidth * animatedSelection)
+                    .width(itemWidth)
+                    .fillMaxHeight()
+                    .padding(horizontal = 1.dp, vertical = 1.dp)
                     .clip(RoundedCornerShape(26.dp))
-                    .background(if (active) Accent.copy(alpha = 0.18f) else Color.Transparent)
-                    .clickable { onSelect(index) }
-                    .padding(vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(icon, contentDescription = label,
-                    tint = if (active) Accent else MutedText,
-                    modifier = Modifier.size(20.dp))
-                Text(label, color = if (active) Accent else MutedText,
-                    fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, softWrap = false)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                Color.White.copy(alpha = .17f),
+                                Accent.copy(alpha = .13f),
+                                Color.White.copy(alpha = .045f)
+                            )
+                        )
+                    )
+                    .border(
+                        0.8.dp,
+                        Brush.linearGradient(
+                            listOf(Color.White.copy(alpha = .30f), Accent.copy(alpha = .18f), Color.Transparent)
+                        ),
+                        RoundedCornerShape(26.dp)
+                    )
+            )
+            Row(Modifier.fillMaxSize()) {
+                items.forEach { (label, icon, index) ->
+                    val active = selected == index
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pressed by interactionSource.collectIsPressedAsState()
+                    val pressScale by animateFloatAsState(
+                        targetValue = if (pressed) 0.94f else 1f,
+                        animationSpec = spring(dampingRatio = 0.48f, stiffness = 520f),
+                        label = "liquidgram-tab-press-$index"
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                scaleX = pressScale
+                                scaleY = pressScale
+                            }
+                            .clip(RoundedCornerShape(26.dp))
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null
+                            ) { onSelect(index) }
+                            .padding(vertical = 7.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = label,
+                            tint = if (active) Accent else MutedText,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            label,
+                            color = if (active) Accent else MutedText,
+                            fontSize = 9.sp,
+                            lineHeight = 11.sp,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
             }
         }
     }
