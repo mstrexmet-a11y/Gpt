@@ -218,8 +218,7 @@ private fun ConversationScreen(chat: ChatPreview, onBack: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Forum, null, tint = Accent, modifier = Modifier.size(38.dp))
                 Text("Чат Liquidgram", color = PrimaryText, fontWeight = FontWeight.Bold)
-                Text("Пока это макет интерфейса. Реальные сообщения
-подключим вместе с Telegram-клиентом.", color = MutedText, fontSize = 12.sp)
+                Text("Пока это макет интерфейса. Реальные сообщения\nподключим вместе с Telegram-клиентом.", color = MutedText, fontSize = 12.sp)
             }
         }
         Row(Modifier.fillMaxWidth().glassSurface(22.dp).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -253,20 +252,28 @@ private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         Triple("Настройки", Icons.Default.Settings, 3)
     )
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 9.dp)
-            .glassSurface(27.dp).padding(horizontal = 5.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .glassPanel(32.dp)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         items.forEach { (label, icon, index) ->
             val active = selected == index
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
-                    .background(if (active) Accent.copy(alpha = .18f) else Color.Transparent)
-                    .clickable { onSelect(index) }.padding(vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.weight(1f)
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(if (active) Accent.copy(alpha = 0.18f) else Color.Transparent)
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Icon(icon, contentDescription = label, tint = if (active) Accent else MutedText)
-                Text(label, color = if (active) Accent else MutedText, fontSize = 9.sp)
+                Icon(icon, contentDescription = label,
+                    tint = if (active) Accent else MutedText,
+                    modifier = Modifier.size(20.dp))
+                Text(label, color = if (active) Accent else MutedText,
+                    fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -286,17 +293,29 @@ private fun SimplePage(title: String, description: String, icon: androidx.compos
     }
 }
 
-private fun Modifier.glassSurface(radius: androidx.compose.ui.unit.Dp): Modifier {
+private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return clip(shape)
-        .background(Brush.linearGradient(listOf(
-            Color.White.copy(alpha = .13f),
-            Color(0xFF9AAAD0).copy(alpha = .055f),
-            Color(0xFF52668F).copy(alpha = .12f)
-        )))
-        .border(1.dp, Brush.linearGradient(listOf(
-            Color.White.copy(alpha = .34f),
-            Color.White.copy(alpha = .06f),
-            Accent.copy(alpha = .24f)
-        )), shape)
+    return this.clip(shape)
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = .105f),
+                    Color(0xFF879BCB).copy(alpha = .075f),
+                    Color(0xFF45577F).copy(alpha = .12f)
+                )
+            )
+        )
+        .border(
+            width = 0.8.dp,
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = .34f),
+                    Color.White.copy(alpha = .07f),
+                    Accent.copy(alpha = .20f)
+                )
+            ),
+            shape = shape
+        )
 }
+
+private fun Modifier.glassSurface(radius: androidx.compose.ui.unit.Dp): Modifier = glassPanel(radius)
