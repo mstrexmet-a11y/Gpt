@@ -180,8 +180,8 @@ private fun CustomDiaryApp() {
                                     )
                                 },
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clipToBounds(),
-                                motionEnabled = true
-                            ) { index, isSelected ->
+                                motionEnabled = true,
+                                content = { index, isSelected ->
                                 val tab = Tab.values()[index]
                                 Column(
                                     modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -223,6 +223,7 @@ private fun CustomDiaryApp() {
                                         )
                                     )
                                 }
+                            }
                         }
                     }
                 ) { padding ->
