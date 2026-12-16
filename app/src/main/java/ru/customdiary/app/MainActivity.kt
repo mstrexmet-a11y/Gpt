@@ -203,6 +203,7 @@ private fun CustomDiaryApp() {
                                     )
                                 }
                             }
+                            )
                         } else {
                             NavigationBar(
                                 containerColor = Color(0xFF151C2B),
