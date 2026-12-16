@@ -13,6 +13,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassTabBar
+import com.wexpa.liquidglass.LiquidGlassTheme
+import com.wexpa.liquidglass.glassEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +84,7 @@ private val tasks = listOf(
 @Composable
 private fun CustomDiaryApp() {
     var selected by remember { mutableStateOf(Tab.HOME) }
+    LiquidGlassTheme(dark = true, background = Bg, renderScale = 0.85f) {
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Accent, secondary = Mint, background = Bg, surface = Surface,
         onBackground = TextMain, onSurface = TextMain
@@ -88,19 +93,17 @@ private fun CustomDiaryApp() {
         Scaffold(
             containerColor = Color.Transparent,
             bottomBar = {
-                NavigationBar(containerColor = Color(0xCC182238), contentColor = TextMuted, modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
-                    Tab.values().forEach { tab ->
-                        NavigationBarItem(
-                            selected = selected == tab,
-                            onClick = { selected = tab },
-                            icon = { Icon(tab.icon, contentDescription = tab.title) },
-                            label = { Text(tab.title, fontSize = 10.sp, maxLines = 1) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Accent, selectedTextColor = Accent,
-                                indicatorColor = Accent.copy(alpha = 0.14f),
-                                unselectedIconColor = TextMuted, unselectedTextColor = TextMuted
-                            )
-                        )
+                GlassTabBar(
+                    itemCount = Tab.values().size,
+                    selectedIndex = Tab.values().indexOf(selected),
+                    onSelected = { index -> selected = Tab.values()[index] },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    motionEnabled = true
+                ) { index, isSelected ->
+                    val tab = Tab.values()[index]
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Icon(tab.icon, contentDescription = tab.title, tint = if (isSelected) Accent else TextMuted, modifier = Modifier.size(21.dp))
+                        Text(tab.title, color = if (isSelected) Accent else TextMuted, fontSize = 9.sp, maxLines = 1)
                     }
                 }
             }
@@ -117,13 +120,12 @@ private fun CustomDiaryApp() {
         }
         }
     }
+    }
 }
 
 private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp = 20.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return this.clip(shape)
-        .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f), Color(0xFF8DA8D8).copy(alpha = 0.055f), Color.White.copy(alpha = 0.035f))))
-        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
+    return this.glassEffect(Glass.Regular, shape)
 }
 
 @Composable
