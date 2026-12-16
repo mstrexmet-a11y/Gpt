@@ -16,6 +16,8 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.GlassTabBar
+import com.wexpa.liquidglass.GlassTabBarStyle
 import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.glassEffect
 import androidx.compose.runtime.*
@@ -23,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +70,7 @@ private fun LiquidgramApp() {
     var search by remember { mutableStateOf("") }
     var selectedChat by remember { mutableStateOf<ChatPreview?>(null) }
 
-    LiquidGlassTheme(dark = true, background = Background, renderScale = 0.65f) {
+    LiquidGlassTheme(dark = true, background = Background, renderScale = 1f) {
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background,
         surface = Color(0xFF171C2A),
@@ -258,42 +261,46 @@ private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         Triple("Профиль", Icons.Default.Person, 3)
     )
 
-    Row(
-        modifier = Modifier.fillMaxWidth()
+    GlassTabBar(
+        itemCount = items.size,
+        selectedIndex = selected,
+        onSelected = onSelect,
+        style = GlassTabBarStyle.Calm(dark = true).copy(
+            bar = GlassTabBarStyle.Ios27.bar,
+            height = 68.dp,
+            lensOverflow = 6.dp,
+            lensExtraWidth = 22.dp,
+            heldScale = 1.06f,
+            heldLift = 0.08f,
+            touchLift = true
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .glassPanel(32.dp)
-            .padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        items.forEach { (label, icon, index) ->
-            val isSelected = selected == index
-            Column(
-                modifier = Modifier.weight(1f)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(if (isSelected) Accent.copy(alpha = 0.18f) else Color.Transparent)
-                    .clickable { onSelect(index) }
-                    .padding(vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = label,
-                    tint = if (isSelected) Accent else MutedText,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    label,
-                    color = if (isSelected) Accent else MutedText,
-                    fontSize = 9.sp,
-                    lineHeight = 11.sp,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
+            .shadow(18.dp, RoundedCornerShape(percent = 50), clip = false),
+        motionEnabled = true
+    ) { index, isSelected ->
+        val (label, icon, _) = items[index]
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = if (isSelected) Accent else MutedText,
+                modifier = Modifier.size(21.dp)
+            )
+            Text(
+                label,
+                color = if (isSelected) Accent else MutedText,
+                fontSize = 9.sp,
+                maxLines = 1
+            )
         }
     }
 }
+
 @Composable
 private fun SimplePage(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
