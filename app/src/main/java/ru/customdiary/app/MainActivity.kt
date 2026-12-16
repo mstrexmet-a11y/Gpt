@@ -27,7 +27,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -116,18 +115,17 @@ private fun CustomDiaryApp() {
                             itemCount = Tab.values().size,
                             selectedIndex = Tab.values().indexOf(selected),
                             onSelected = { index -> selected = Tab.values()[index] },
-                            // Use the library's measured Calm material as a whole.
-                            // Do not splice Ios27's Dark bar into Calm: that mixes two different presets.
-                            // Keep the selector at its measured default size so it reads as a lens,
-                            // not an oversized floating bubble.
-                            style = GlassTabBarStyle.Calm(dark = true).copy(
+                            // iOS 27-inspired tab bar: V3 uses the measured tab-bar material
+                            // and a deforming selector, rather than a scaled floating pill.
+                            // Keep the outer silhouette a true capsule and avoid an extra halo shadow:
+                            // the glass shader supplies the dark contour and specular rim.
+                            style = GlassTabBarStyle.V3(dark = true).copy(
                                 shape = RoundedCornerShape(percent = 50),
-                                height = 68.dp
+                                height = 64.dp
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                                .shadow(15.dp, RoundedCornerShape(percent = 50), clip = false),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             motionEnabled = true
                         ) { index, isSelected ->
                             val tab = Tab.values()[index]
