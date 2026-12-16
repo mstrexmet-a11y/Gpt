@@ -158,19 +158,17 @@ private fun Modifier.glassPanel(radius: Dp = 20.dp): Modifier {
     val shape = RoundedCornerShape(radius)
     return this
         .clip(shape)
-        .background(
-            Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = .135f),
-                    Color(0xFFB7C8F5).copy(alpha = .075f),
-                    Color(0xFF6D7FA8).copy(alpha = .105f)
-                )
-            )
-        )
+        // Live-scene shader: optical refraction, subtle dispersion and rim lighting.
+        .glassEffect(Glass.Regular, shape)
         .border(
-            width = 1.dp,
+            width = 0.8.dp,
             brush = Brush.linearGradient(
-                listOf(Color.White.copy(alpha = .28f), Color.White.copy(alpha = .055f), Accent.copy(alpha = .12f))
+                listOf(
+                    Color.White.copy(alpha = .48f),
+                    Color.White.copy(alpha = .10f),
+                    Accent.copy(alpha = .24f),
+                    Color.White.copy(alpha = .30f)
+                )
             ),
             shape = shape
         )
@@ -206,8 +204,7 @@ private fun HomeScreen(onOpenGrades: () -> Unit) {
             }
         }
         Card(
-            modifier = Modifier.glassEffect(Glass.Regular, RoundedCornerShape(24.dp))
-                .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = .34f), Color.White.copy(alpha = .06f))), RoundedCornerShape(24.dp)),
+            modifier = Modifier.glassPanel(24.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .045f)),
             shape = RoundedCornerShape(24.dp)
         ) {
