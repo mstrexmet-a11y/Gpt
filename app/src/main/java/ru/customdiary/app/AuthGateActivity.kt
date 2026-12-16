@@ -1,14 +1,21 @@
 package ru.customdiary.app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import android.util.Base64
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,28 +23,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.security.MessageDigest
-import java.security.SecureRandom
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
+import androidx.compose.ui.viewinterop.AndroidView
+
+private const val PORTAL_URL = "https://one.pskovedu.ru/"
 
 class AuthGateActivity : ComponentActivity() {
-    private val prefs by lazy { getSharedPreferences("custom_diary_local_account", MODE_PRIVATE) }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val registered = remember { prefs.contains("username") && prefs.contains("salt") && prefs.contains("password_hash") }
-            var isRegistering by remember { mutableStateOf(!registered) }
-            var username by remember { mutableStateOf("") }
-            var password by remember { mutableStateOf("") }
-            var repeatPassword by remember { mutableStateOf("") }
-            var error by remember { mutableStateOf<String?>(null) }
-            var busy by remember { mutableStateOf(false) }
+            var portalOpened by remember { mutableStateOf(false) }
+            var webView by remember { mutableStateOf<WebView?>(null) }
+            var loading by remember { mutableStateOf(false) }
+            var pageError by remember { mutableStateOf<String?>(null) }
+
+            BackHandler(enabled = portalOpened) {
+                val current = webView
+                if (current?.canGoBack() == true) current.goBack() else portalOpened = false
+            }
 
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Color(0xFFAA9BFF),
@@ -46,111 +50,112 @@ class AuthGateActivity : ComponentActivity() {
                 onBackground = Color(0xFFF5F5FC),
                 onSurface = Color(0xFFF5F5FC)
             )) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.linearGradient(listOf(Color(0xFF111B32), Color(0xFF080B14), Color(0xFF171329)))
-                    ).padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth().background(Color(0xFF20283A).copy(alpha = .82f), RoundedCornerShape(28.dp)).padding(22.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                if (!portalOpened) {
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.linearGradient(listOf(Color(0xFF111B32), Color(0xFF080B14), Color(0xFF171329)))
+                        ).padding(24.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("CUSTOM DIARY", color = Color(0xFFAA9BFF), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Text(if (isRegistering) "Создать аккаунт" else "С возвращением", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                        Text(
-                            if (isRegistering) "Зарегистрируйся, чтобы открыть свой дневник." else "Войди в аккаунт Custom Diary, чтобы продолжить.",
-                            color = Color(0xFF9BA4B8), fontSize = 13.sp
-                        )
-                        OutlinedTextField(
-                            value = username, onValueChange = { username = it; error = null },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text("Логин") },
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None),
-                            shape = RoundedCornerShape(15.dp)
-                        )
-                        OutlinedTextField(
-                            value = password, onValueChange = { password = it; error = null },
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text("Пароль") }, visualTransformation = PasswordVisualTransformation(),
-                            shape = RoundedCornerShape(15.dp)
-                        )
-                        if (isRegistering) {
-                            OutlinedTextField(
-                                value = repeatPassword, onValueChange = { repeatPassword = it; error = null },
-                                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                                label = { Text("Повтори пароль") }, visualTransformation = PasswordVisualTransformation(),
-                                shape = RoundedCornerShape(15.dp)
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .background(Color(0xFF20283A).copy(alpha = .88f), RoundedCornerShape(28.dp))
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            horizontalAlignment = Alignment.Start
+                        ) {
+                            Text("CUSTOM DIARY", color = Color(0xFFAA9BFF), fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                            Text("Вход в дневник", color = Color.White, fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold)
+                            Text(
+                                "Авторизация проходит на официальном портале Псковской области через Госуслуги (ЕСИА). Custom Diary не запрашивает и не сохраняет пароль или коды подтверждения.",
+                                color = Color(0xFFB7C0D2), fontSize = 14.sp, lineHeight = 20.sp
+                            )
+                            Button(
+                                onClick = { pageError = null; portalOpened = true },
+                                modifier = Modifier.fillMaxWidth().height(54.dp),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Text("Войти через ЕСИА", fontWeight = FontWeight.Bold)
+                            }
+                            Text(
+                                "Откроется официальный портал. Войди там обычным способом.",
+                                color = Color(0xFF9BA4B8), fontSize = 11.sp
                             )
                         }
-                        if (error != null) Text(error!!, color = Color(0xFFFF9A9A), fontSize = 12.sp)
-                        Button(
-                            enabled = !busy,
-                            onClick = {
-                                val cleanName = username.trim()
-                                when {
-                                    cleanName.length < 3 -> error = "Логин должен содержать минимум 3 символа."
-                                    password.length < 8 -> error = "Пароль должен содержать минимум 8 символов."
-                                    isRegistering && password != repeatPassword -> error = "Пароли не совпадают."
-                                    else -> {
-                                        busy = true
-                                        if (isRegistering) {
-                                            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-                                            val hash = passwordHash(password, salt)
-                                            prefs.edit()
-                                                .putString("username", cleanName)
-                                                .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
-                                                .putString("password_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
-                                                .apply()
-                                            busy = false
-                                            openDiary()
-                                        } else {
-                                            val savedName = prefs.getString("username", null)
-                                            val saltText = prefs.getString("salt", null)
-                                            val hashText = prefs.getString("password_hash", null)
-                                            val valid = savedName.equals(cleanName, ignoreCase = true) && saltText != null && hashText != null &&
-                                                MessageDigest.isEqual(
-                                                    passwordHash(password, Base64.decode(saltText, Base64.NO_WRAP)),
-                                                    Base64.decode(hashText, Base64.NO_WRAP)
-                                                )
-                                            busy = false
-                                            if (valid) openDiary() else error = "Неверный логин или пароль."
-                                        }
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFAA9BFF), contentColor = Color(0xFF080B14))
+                    }
+                } else {
+                    Column(Modifier.fillMaxSize().background(Color(0xFF080B14))) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(if (isRegistering) "Зарегистрироваться" else "Войти", fontWeight = FontWeight.Bold)
-                        }
-                        if (registered) {
-                            TextButton(onClick = { isRegistering = !isRegistering; error = null }) {
-                                Text(if (isRegistering) "Уже есть аккаунт? Войти" else "Нет аккаунта? Зарегистрироваться")
+                            IconButton(onClick = { portalOpened = false }) {
+                                Icon(Icons.Default.ArrowBack, "Назад", tint = Color.White)
+                            }
+                            Text("Официальный портал", color = Color.White,
+                                modifier = Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                            IconButton(onClick = {
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PORTAL_URL)))
+                                }
+                            }) {
+                                Icon(Icons.Default.OpenInBrowser, "Открыть в браузере", tint = Color.White)
                             }
                         }
-                        Text(
-                            "Это локальный аккаунт на этом устройстве. Он не является аккаунтом Госуслуг и пока не синхронизируется между устройствами.",
-                            color = Color(0xFFFFBD78), fontSize = 10.sp
+                        if (loading) LinearProgressIndicator(
+                            Modifier.fillMaxWidth(), color = Color(0xFFAA9BFF)
                         )
+                        pageError?.let {
+                            Text(it, color = Color(0xFFFFBD78), modifier = Modifier.padding(12.dp), fontSize = 12.sp)
+                        }
+                        key(portalOpened) {
+                            AndroidView(
+                                modifier = Modifier.fillMaxSize(),
+                                factory = { context ->
+                                    WebView(context).apply {
+                                        webView = this
+                                        settings.javaScriptEnabled = true
+                                        settings.domStorageEnabled = true
+                                        settings.loadsImagesAutomatically = true
+                                        settings.javaScriptCanOpenWindowsAutomatically = true
+                                        CookieManager.getInstance().setAcceptCookie(true)
+                                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                        webChromeClient = WebChromeClient()
+                                        webViewClient = object : WebViewClient() {
+                                            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                                                loading = true
+                                                pageError = null
+                                            }
+                                            override fun onPageFinished(view: WebView, url: String?) {
+                                                loading = false
+                                            }
+                                            override fun onReceivedError(
+                                                view: WebView,
+                                                request: android.webkit.WebResourceRequest,
+                                                error: android.webkit.WebResourceError
+                                            ) {
+                                                if (request.isForMainFrame) {
+                                                    loading = false
+                                                    pageError = "Не удалось загрузить портал. Попробуй открыть его во внешнем браузере."
+                                                }
+                                            }
+                                        }
+                                        loadUrl(PORTAL_URL)
+                                    }
+                                },
+                                update = { webView = it },
+                                onRelease = {
+                                    webView = null
+                                    it.stopLoading()
+                                    it.destroy()
+                                }
+                            )
+                        }
                     }
                 }
             }
-        }
-    }
-
-    private fun openDiary() {
-        startActivity(Intent(this, MainActivity::class.java))
-        finish()
-    }
-
-    private fun passwordHash(password: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(password.toCharArray(), salt, 120_000, 256)
-        return try {
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        } finally {
-            spec.clearPassword()
         }
     }
 }
