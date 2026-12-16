@@ -15,6 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import com.wexpa.liquidglass.Glass
+import com.wexpa.liquidglass.LiquidGlassTheme
+import com.wexpa.liquidglass.glassEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -63,6 +67,7 @@ private fun LiquidgramApp() {
     var search by remember { mutableStateOf("") }
     var selectedChat by remember { mutableStateOf<ChatPreview?>(null) }
 
+    LiquidGlassTheme(dark = true, background = Background, renderScale = 0.65f) {
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background,
         surface = Color(0xFF171C2A),
@@ -100,25 +105,26 @@ private fun LiquidgramApp() {
                     Column(Modifier.fillMaxSize().padding(padding)) {
                         when (selectedTab) {
                             0 -> ChatsScreen(search, { search = it }, { selectedChat = it })
-                            1 -> SimplePage("Контакты", "Здесь появятся контакты Telegram после подключения аккаунта.", Icons.Default.People)
-                            2 -> SimplePage("Звонки", "История звонков появится после интеграции Telegram.", Icons.Default.Call)
-                            else -> SimplePage("Настройки", "Профиль, темы, оформление и параметры Liquidgram.", Icons.Default.Settings)
+                            1 -> SimplePage("Контакты", "Контакты Telegram появятся после подключения аккаунта.", Icons.Default.People)
+                            2 -> SimplePage("Настройки", "Темы, оформление и параметры Liquidgram.", Icons.Default.Settings)
+                            else -> SimplePage("Профиль", "Ваш аккаунт Telegram и информация профиля.", Icons.Default.Person)
                         }
                     }
                 }
             }
         }
     }
+    }
 }
 
 @Composable
 private fun ChatsScreen(search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Spacer(Modifier.height(22.dp))
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("LIQUIDGRAM", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                Text("Сообщения", color = PrimaryText, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                Text("Сообщения", color = PrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
             Box(Modifier.size(46.dp).glassSurface(16.dp), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Edit, contentDescription = "Новое сообщение", tint = Accent)
@@ -153,8 +159,8 @@ private fun ChatsScreen(search: String, onSearch: (String) -> Unit, onOpenChat: 
         Spacer(Modifier.height(10.dp))
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
-            contentPadding = PaddingValues(bottom = 96.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            contentPadding = PaddingValues(bottom = 82.dp)
         ) {
             items(previewChats.filter { it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true) }) { chat ->
                 ChatRow(chat = chat, onClick = { onOpenChat(chat) })
@@ -166,11 +172,11 @@ private fun ChatsScreen(search: String, onSearch: (String) -> Unit, onOpenChat: 
 @Composable
 private fun ChatRow(chat: ChatPreview, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().glassSurface(21.dp).clickable(onClick = onClick).padding(12.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box {
-            Box(Modifier.size(54.dp).clip(CircleShape).background(
+            Box(Modifier.size(50.dp).clip(CircleShape).background(
                 Brush.linearGradient(listOf(chat.color, chat.color.copy(alpha = .48f)))
             ), contentAlignment = Alignment.Center) {
                 Text(chat.initials, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -248,13 +254,13 @@ private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
     val items = listOf(
         Triple("Чаты", Icons.Default.ChatBubble, 0),
         Triple("Контакты", Icons.Default.People, 1),
-        Triple("Звонки", Icons.Default.Call, 2),
-        Triple("Настройки", Icons.Default.Settings, 3)
+        Triple("Настройки", Icons.Default.Settings, 2),
+        Triple("Профиль", Icons.Default.Person, 3)
     )
     Row(
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .glassPanel(32.dp)
+            .liquidGlassPanel(32.dp)
             .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -284,7 +290,7 @@ private fun SimplePage(title: String, description: String, icon: androidx.compos
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Spacer(Modifier.height(10.dp))
         Text("LIQUIDGRAM", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-        Text(title, color = PrimaryText, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = PrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Column(Modifier.fillMaxWidth().glassSurface(24.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, null, tint = Accent, modifier = Modifier.size(38.dp))
             Spacer(Modifier.height(12.dp))
@@ -318,4 +324,13 @@ private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp): Modifier {
         )
 }
 
-private fun Modifier.glassSurface(radius: androidx.compose.ui.unit.Dp): Modifier = glassPanel(radius)
+private fun Modifier.glassSurface(radius: Dp): Modifier = glassPanel(radius)
+
+private fun Modifier.liquidGlassPanel(radius: Dp = 24.dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this.glassEffect(Glass.Regular, shape).border(
+        width = 0.9.dp,
+        brush = Brush.linearGradient(listOf(Color.White.copy(alpha = .52f), Accent.copy(alpha = .25f), Color.White.copy(alpha = .12f))),
+        shape = shape
+    )
+}
