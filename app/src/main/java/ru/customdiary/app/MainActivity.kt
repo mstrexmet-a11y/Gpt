@@ -101,11 +101,11 @@ private fun CustomDiaryApp() {
             ) {
                 Box(
                     Modifier.align(Alignment.TopEnd).offset(x = 105.dp, y = (-95).dp).size(300.dp)
-                        .background(Brush.radialGradient(listOf(Accent.copy(alpha = .22f), Color.Transparent)), CircleShape)
+                        .background(Brush.radialGradient(listOf(Accent.copy(alpha = .34f), Color.Transparent)), CircleShape)
                 )
                 Box(
                     Modifier.align(Alignment.BottomStart).offset(x = (-115).dp, y = 110.dp).size(320.dp)
-                        .background(Brush.radialGradient(listOf(Mint.copy(alpha = .12f), Color.Transparent)), CircleShape)
+                        .background(Brush.radialGradient(listOf(Mint.copy(alpha = .22f), Color.Transparent)), CircleShape)
                 )
                 Scaffold(
                     containerColor = Color.Transparent,
@@ -115,7 +115,7 @@ private fun CustomDiaryApp() {
                             selectedIndex = Tab.values().indexOf(selected),
                             onSelected = { index -> selected = Tab.values()[index] },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                            motionEnabled = false
+                            motionEnabled = true
                         ) { index, isSelected ->
                             val tab = Tab.values()[index]
                             Column(
@@ -154,21 +154,39 @@ private fun CustomDiaryApp() {
 }
 
 /* Lightweight glass treatment for repeated rows: gradient + fine rim, no per-row shader. */
+/* Lightweight surface for repeated rows. Keep GPU refraction for key surfaces only,
+   so scrolling stays smooth instead of running a full scene shader on every list item. */
 private fun Modifier.glassPanel(radius: Dp = 20.dp): Modifier {
     val shape = RoundedCornerShape(radius)
     return this
         .clip(shape)
-        // Live-scene shader: optical refraction, subtle dispersion and rim lighting.
-        .glassEffect(Glass.Regular, shape)
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = .105f),
+                    Color(0xFF879BCB).copy(alpha = .075f),
+                    Color(0xFF45577F).copy(alpha = .12f)
+                )
+            )
+        )
         .border(
             width = 0.8.dp,
             brush = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = .48f),
-                    Color.White.copy(alpha = .10f),
-                    Accent.copy(alpha = .24f),
-                    Color.White.copy(alpha = .30f)
-                )
+                listOf(Color.White.copy(alpha = .34f), Color.White.copy(alpha = .07f), Accent.copy(alpha = .20f))
+            ),
+            shape = shape
+        )
+}
+
+/* Actual refractive material: used sparingly on the main summary surface. */
+private fun Modifier.liquidGlassPanel(radius: Dp = 24.dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this
+        .glassEffect(Glass.Regular, shape)
+        .border(
+            width = 0.9.dp,
+            brush = Brush.linearGradient(
+                listOf(Color.White.copy(alpha = .52f), Accent.copy(alpha = .25f), Color.White.copy(alpha = .12f))
             ),
             shape = shape
         )
@@ -204,8 +222,8 @@ private fun HomeScreen(onOpenGrades: () -> Unit) {
             }
         }
         Card(
-            modifier = Modifier.glassPanel(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .045f)),
+            modifier = Modifier.liquidGlassPanel(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .035f)),
             shape = RoundedCornerShape(24.dp)
         ) {
             Column(Modifier.padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
