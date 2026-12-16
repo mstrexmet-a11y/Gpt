@@ -5,9 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,6 +25,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,7 +114,7 @@ private fun CustomDiaryApp() {
         prefs.edit().putBoolean("glass_enabled", glassEnabled).putString("accent_name", accentName).apply()
     }
 
-    LiquidGlassTheme(dark = true, background = Bg, renderScale = 1f) {
+    LiquidGlassTheme(dark = true, background = Bg, renderScale = 0.65f) {
         MaterialTheme(colorScheme = darkColorScheme(
             primary = Accent, secondary = Mint, background = Bg, surface = Surface,
             onBackground = TextMain, onSurface = TextMain
@@ -147,27 +146,27 @@ private fun CustomDiaryApp() {
                                 style = GlassTabBarStyle.V3(dark = true).let { base ->
                                     base.copy(
                                         bar = base.bar.copy(
-                                            backdropBlur = 2.dp,
-                                            refractionDepth = 8.dp,
-                                            dispersion = 0.014f,
-                                            bevel = 1.4.dp,
-                                            specular = 0.20f,
-                                            specularPower = 3.2f,
-                                            edgeLight = 6.0f,
-                                            mirror = 0.06f,
+                                            backdropBlur = 1.dp,
+                                            refractionDepth = 4.dp,
+                                            dispersion = 0.006f,
+                                            bevel = 1.1.dp,
+                                            specular = 0.16f,
+                                            specularPower = 3.0f,
+                                            edgeLight = 3.0f,
+                                            mirror = 0.035f,
                                             tint = Color(0xFF182238).copy(alpha = 0.28f)
                                         ),
                                         pill = base.lens.copy(
                                             heldLens = 1f,
-                                            rawShare = 0.07f,
-                                            rawBlur = 12.dp,
-                                            specular = 0.22f,
+                                            rawShare = 0.04f,
+                                            rawBlur = 6.dp,
+                                            specular = 0.18f,
                                             bevel = 1.3.dp
                                         ),
                                         lens = base.lens.copy(
-                                            rawShare = 0.09f,
-                                            rawBlur = 12.dp,
-                                            specular = 0.34f
+                                            rawShare = 0.05f,
+                                            rawBlur = 6.dp,
+                                            specular = 0.24f
                                         ),
                                         shape = RoundedCornerShape(percent = 50),
                                         height = 66.dp,
@@ -175,12 +174,12 @@ private fun CustomDiaryApp() {
                                         heldLift = 0f,
                                         touchLift = false,
                                         selectedScale = 1f,
-                                        lensOverflow = 3.dp,
-                                        lensExtraWidth = 18.dp,
+                                        lensOverflow = 0.dp,
+                                        lensExtraWidth = 0.dp,
                                         itemsFollowBarPress = false
                                     )
                                 },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clipToBounds(),
                                 motionEnabled = true
                             ) { index, isSelected ->
                                 val tab = Tab.values()[index]
@@ -224,7 +223,6 @@ private fun CustomDiaryApp() {
                                         )
                                     )
                                 }
-                            }
                         }
                     }
                 ) { padding ->
@@ -238,12 +236,7 @@ private fun CustomDiaryApp() {
                                 onBack = { showSettings = false }
                             )
                             showQuarterGrades -> QuarterGradesScreen(onBack = { showQuarterGrades = false })
-                            else -> Crossfade(
-                                targetState = selected,
-                                animationSpec = tween(durationMillis = 160),
-                                label = "diary-page-transition"
-                            ) { tab ->
-                                when (tab) {
+                            else -> when (selected) {
                                     Tab.HOME -> HomeScreen(
                                         onOpenGrades = { selected = Tab.GRADES },
                                         onOpenSettings = { showSettings = true }
@@ -338,7 +331,7 @@ private fun HomeScreen(onOpenGrades: () -> Unit, onOpenSettings: () -> Unit) {
             }
         }
         Card(
-            modifier = Modifier.liquidGlassPanel(24.dp),
+            modifier = Modifier.glassPanel(24.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = .035f)),
             shape = RoundedCornerShape(24.dp)
         ) {
