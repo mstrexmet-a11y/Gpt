@@ -20,12 +20,14 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.GlassTabBar
+import com.wexpa.liquidglass.GlassTabBarStyle
 import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.glassEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -114,7 +116,19 @@ private fun CustomDiaryApp() {
                             itemCount = Tab.values().size,
                             selectedIndex = Tab.values().indexOf(selected),
                             onSelected = { index -> selected = Tab.values()[index] },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = GlassTabBarStyle.Calm(dark = true).copy(
+                                bar = GlassTabBarStyle.Ios27.bar,
+                                height = 68.dp,
+                                lensOverflow = 6.dp,
+                                lensExtraWidth = 22.dp,
+                                heldScale = 1.06f,
+                                heldLift = 0.08f,
+                                touchLift = true
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .shadow(18.dp, RoundedCornerShape(percent = 50), clip = false),
                             motionEnabled = true
                         ) { index, isSelected ->
                             val tab = Tab.values()[index]
