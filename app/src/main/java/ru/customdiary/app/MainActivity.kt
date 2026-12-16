@@ -17,8 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import com.wexpa.liquidglass.Glass
-import com.wexpa.liquidglass.GlassTabBar
-import com.wexpa.liquidglass.GlassTabBarStyle
 import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.glassEffect
 import androidx.compose.runtime.*
@@ -136,79 +134,34 @@ private fun CustomDiaryApp() {
                     containerColor = Color.Transparent,
                     bottomBar = {
                         if (glassEnabled) {
-                            GlassTabBar(
-                                itemCount = Tab.values().size,
-                                selectedIndex = Tab.values().indexOf(selected),
-                                onSelected = { index -> selected = Tab.values()[index] },
-                                // Keep the glass lens optical after release. The resting selector uses
-                                // the same clear material as the held lens instead of the library's
-                                // intentionally flat inset. Fixed geometry prevents press-time wobble.
-                                style = GlassTabBarStyle.V3(dark = true).let { base ->
-                                    base.copy(
-                                        bar = base.bar.copy(
-                                            backdropBlur = 1.dp,
-                                            refractionDepth = 4.dp,
-                                            dispersion = 0.006f,
-                                            bevel = 1.1.dp,
-                                            specular = 0.16f,
-                                            specularPower = 3.0f,
-                                            edgeLight = 3.0f,
-                                            mirror = 0.035f,
-                                            tint = Color(0xFF182238).copy(alpha = 0.28f)
-                                        ),
-                                        pill = base.lens.copy(
-                                            heldLens = 1f,
-                                            rawShare = 0.04f,
-                                            rawBlur = 6.dp,
-                                            specular = 0.18f,
-                                            bevel = 1.3.dp
-                                        ),
-                                        lens = base.lens.copy(
-                                            rawShare = 0.05f,
-                                            rawBlur = 6.dp,
-                                            specular = 0.24f
-                                        ),
-                                        shape = RoundedCornerShape(percent = 50),
-                                        height = 66.dp,
-                                        heldScale = 1f,
-                                        heldLift = 0f,
-                                        touchLift = false,
-                                        selectedScale = 1f,
-                                        lensOverflow = 0.dp,
-                                        lensExtraWidth = 0.dp,
-                                        itemsFollowBarPress = false
-                                    )
-                                },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clipToBounds(),
-                                motionEnabled = true,
-                                content = { index, isSelected ->
-                                val tab = Tab.values()[index]
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        tab.icon, contentDescription = tab.title,
-                                        tint = if (isSelected) Accent else TextMuted,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        tab.title,
-                                        color = if (isSelected) Accent else TextMuted,
-                                        fontSize = 9.sp,
-                                        lineHeight = 11.sp,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .glassPanel(32.dp)
+                                    .padding(5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Tab.values().forEach { tab ->
+                                    val isSelected = selected == tab
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                            .clip(RoundedCornerShape(26.dp))
+                                            .background(if (isSelected) Accent.copy(alpha = 0.18f) else Color.Transparent)
+                                            .clickable { selected = tab }
+                                            .padding(vertical = 7.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(tab.icon, contentDescription = tab.title,
+                                            tint = if (isSelected) Accent else TextMuted,
+                                            modifier = Modifier.size(20.dp))
+                                        Text(tab.title, color = if (isSelected) Accent else TextMuted,
+                                            fontSize = 9.sp, lineHeight = 11.sp, maxLines = 1, softWrap = false)
+                                    }
                                 }
                             }
-                            )
                         } else {
-                            NavigationBar(
-                                containerColor = Color(0xFF151C2B),
-                                contentColor = TextMain
-                            ) {
+                            NavigationBar(containerColor = Color(0xFF151C2B), contentColor = TextMain) {
                                 Tab.values().forEach { tab ->
                                     NavigationBarItem(
                                         selected = selected == tab,
@@ -216,11 +169,9 @@ private fun CustomDiaryApp() {
                                         icon = { Icon(tab.icon, contentDescription = tab.title) },
                                         label = { Text(tab.title, maxLines = 1, fontSize = 10.sp) },
                                         colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = Accent,
-                                            selectedTextColor = Accent,
+                                            selectedIconColor = Accent, selectedTextColor = Accent,
                                             indicatorColor = Accent.copy(alpha = .16f),
-                                            unselectedIconColor = TextMuted,
-                                            unselectedTextColor = TextMuted
+                                            unselectedIconColor = TextMuted, unselectedTextColor = TextMuted
                                         )
                                     )
                                 }
@@ -254,7 +205,6 @@ private fun CustomDiaryApp() {
                 }
             }
         }
-    }
 }
 /* Lightweight glass treatment for repeated rows: gradient + fine rim, no per-row shader. */
 /* Lightweight surface for repeated rows. Keep GPU refraction for key surfaces only,
