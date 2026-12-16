@@ -249,7 +249,7 @@ private fun AttendanceScreen() {
         }
         Text("Последние отметки", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         listOf("Сегодня · Все уроки посещены" to Mint, "Вчера · Все уроки посещены" to Mint, "12 декабря · Уважительная причина" to Orange).forEach { (label, tint) ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().glassPanel(14.dp).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(9.dp).clip(CircleShape).background(tint))
                 Spacer(Modifier.width(12.dp))
                 Text(label, color = TextMain, fontSize = 13.sp)
@@ -269,7 +269,7 @@ private fun Stat(label: String, value: String, tint: Color) {
 
 @Composable
 private fun LessonCard(lesson: Lesson, next: Boolean) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().glassPanel(16.dp).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(58.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(lesson.time, color = if (next) Accent else TextMain, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             Text("45 мин", color = TextMuted, fontSize = 10.sp)
@@ -287,7 +287,7 @@ private fun LessonCard(lesson: Lesson, next: Boolean) {
 @Composable
 private fun TaskCard(task: Task, showCheck: Boolean = false) {
     var done by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().glassPanel(16.dp).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showCheck) {
             Checkbox(checked = done, onCheckedChange = { done = it }, colors = CheckboxDefaults.colors(checkedColor = Mint, uncheckedColor = TextMuted))
             Spacer(Modifier.width(5.dp))
