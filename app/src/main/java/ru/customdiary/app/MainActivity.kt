@@ -17,6 +17,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.border
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -27,9 +29,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val Bg = Color(0xFF0B0D12)
-private val Surface = Color(0xFF151923)
-private val Surface2 = Color(0xFF1D2330)
+private val Bg = Color(0xFF080B14)
+private val Surface = Color(0xFF20283A).copy(alpha = 0.62f)
+private val Surface2 = Color(0xFF303B52).copy(alpha = 0.72f)
 private val Accent = Color(0xFF9B8CFF)
 private val Mint = Color(0xFF62D6B2)
 private val TextMain = Color(0xFFF3F4FA)
@@ -82,10 +84,11 @@ private fun CustomDiaryApp() {
         primary = Accent, secondary = Mint, background = Bg, surface = Surface,
         onBackground = TextMain, onSurface = TextMain
     )) {
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF101A31), Color(0xFF090D19), Color(0xFF171329))))) {
         Scaffold(
-            containerColor = Bg,
+            containerColor = Color.Transparent,
             bottomBar = {
-                NavigationBar(containerColor = Surface, contentColor = TextMuted) {
+                NavigationBar(containerColor = Color(0xCC182238), contentColor = TextMuted, modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))) {
                     Tab.values().forEach { tab ->
                         NavigationBarItem(
                             selected = selected == tab,
@@ -112,7 +115,15 @@ private fun CustomDiaryApp() {
                 }
             }
         }
+        }
     }
+}
+
+private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp = 20.dp): Modifier {
+    val shape = RoundedCornerShape(radius)
+    return this.clip(shape)
+        .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f), Color(0xFF8DA8D8).copy(alpha = 0.055f), Color.White.copy(alpha = 0.035f))))
+        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
 }
 
 @Composable
@@ -139,7 +150,7 @@ private fun HomeScreen(onOpenGrades: () -> Unit) {
                 Icon(Icons.Default.Person, null, tint = Accent, modifier = Modifier.size(25.dp))
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Surface), shape = RoundedCornerShape(22.dp)) {
+        Card(modifier = Modifier.glassPanel(22.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("ТВОЯ УСПЕВАЕМОСТЬ", color = TextMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -150,7 +161,7 @@ private fun HomeScreen(onOpenGrades: () -> Unit) {
                     Text("средний балл", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
                 }
                 LinearProgressIndicator(progress = { 0.94f }, modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape), color = Mint, trackColor = Surface2)
-                Text("Демонстрационные данные · не синхронизировано", color = Orange, fontSize = 11.sp)
+                Text("Пока нет подключения к порталу", color = Orange, fontSize = 11.sp)
                 Text("Все оценки", color = Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onOpenGrades() })
             }
         }
@@ -174,7 +185,7 @@ private fun HomeScreen(onOpenGrades: () -> Unit) {
 private fun GradesScreen() {
     Page {
         PageHeading("Оценки", "Твои результаты по предметам")
-        Card(colors = CardDefaults.cardColors(containerColor = Surface), shape = RoundedCornerShape(20.dp)) {
+        Card(modifier = Modifier.glassPanel(20.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent), shape = RoundedCornerShape(20.dp)) {
             Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
                     Text("Средний балл", color = TextMuted, fontSize = 13.sp)
@@ -186,7 +197,7 @@ private fun GradesScreen() {
             }
         }
         grades.forEach { grade ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).glassPanel(16.dp).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(grade.subject, color = TextMain, fontWeight = FontWeight.SemiBold)
                     Text(grade.detail, color = TextMuted, fontSize = 12.sp)
@@ -313,6 +324,6 @@ private fun DemoNotice() {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Orange.copy(alpha = .10f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.Info, null, tint = Orange, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(9.dp))
-        Text("Это пример интерфейса. Данные пока демонстрационные.", color = Orange, fontSize = 11.sp)
+        Text("Данные появятся после подключения к официальному порталу.", color = Orange, fontSize = 11.sp)
     }
 }
