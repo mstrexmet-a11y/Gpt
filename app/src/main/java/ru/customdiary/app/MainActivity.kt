@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -420,7 +421,7 @@ private fun GlassToggle(
                 .fillMaxHeight()
                 .fillMaxWidth(0.5f)
                 .graphicsLayer {
-                    translationX = (size.width - 6.dp.toPx() - this.size.width) * progress
+                    translationX = 22.dp.toPx() * progress
                 }
                 .clip(CircleShape)
                 .background(
