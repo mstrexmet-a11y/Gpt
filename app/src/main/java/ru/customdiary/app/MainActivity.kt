@@ -598,12 +598,9 @@ private fun SettingsPage(backdrop: LayerBackdrop, onOpen: (String) -> Unit) {
             "Политика конфиденциальности" to "Как обрабатываются данные"
         )
     )
-    LazyColumn(Modifier.fillMaxSize().layerBackdrop(backdrop),
-        contentPadding = PaddingValues(bottom = 112.dp)) {
-        item {
-            Text("Настройки", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-        }
+    Box(Modifier.fillMaxSize()) {
+      LazyColumn(Modifier.fillMaxSize().layerBackdrop(backdrop),
+        contentPadding = PaddingValues(top = 88.dp, bottom = 112.dp)) {
         groups.forEach { (header, entries) ->
             item {
                 Text(header.uppercase(), color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
@@ -626,6 +623,19 @@ private fun SettingsPage(backdrop: LayerBackdrop, onOpen: (String) -> Unit) {
             Text("Liquidgram · демонстрационный интерфейс", color = TextMuted, fontSize = 11.sp,
                 modifier = Modifier.fillMaxWidth().padding(20.dp))
         }
+      }
+      GlassPanel(
+          backdrop,
+          Modifier.fillMaxWidth().align(Alignment.TopCenter)
+              .padding(horizontal = 8.dp).statusBarsPadding().padding(top = 5.dp)
+              .height(58.dp),
+          22.dp,
+          .92f
+      ) {
+          Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+              Text("Настройки", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+          }
+      }
     }
 }
 
