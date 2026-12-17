@@ -42,6 +42,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
+import com.kyant.backdrop.catalog.components.LiquidToggle
 
 private val Bg = Color(0xFF080B13)
 private val TextMain = Color(0xFFF4F5FC)
@@ -128,10 +129,12 @@ private fun GlassPanel(
             shape = { RoundedCornerShape(radius) },
             effects = {
                 vibrancy()
-                blur(16.dp.toPx() * intensity)
-                lens(18.dp.toPx() * intensity, 24.dp.toPx() * intensity)
+                blur(14.dp.toPx() * intensity)
+                lens(20.dp.toPx() * intensity, 28.dp.toPx() * intensity, chromaticAberration = true)
             },
             highlight = { Highlight.Default },
+            shadow = { com.kyant.backdrop.shadow.Shadow(radius = 14.dp, color = Color.Black.copy(alpha = .24f)) },
+            innerShadow = { com.kyant.backdrop.shadow.InnerShadow(radius = 5.dp, alpha = .16f) },
             onDrawSurface = {
                 drawRect(Brush.verticalGradient(listOf(
                     Color.White.copy(alpha = .13f * intensity),
@@ -358,9 +361,12 @@ private fun SettingsPage(backdrop: LayerBackdrop) {
                     Text(name, color = TextMain, fontSize = 15.sp)
                     Text("Параметры Liquidgram", color = TextMuted, fontSize = 11.sp)
                 }
-                Switch(checked = name in enabled, onCheckedChange = {
-                    enabled = if (it) enabled + name else enabled - name
-                })
+                LiquidToggle(
+                    selected = { name in enabled },
+                    onSelect = { checked -> enabled = if (checked) enabled + name else enabled - name },
+                    backdrop = backdrop,
+                    modifier = Modifier.padding(end = 10.dp)
+                )
             }
         }
     }
