@@ -50,6 +50,8 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.catalog.components.LiquidBottomTab
+import com.kyant.backdrop.catalog.components.LiquidBottomTabs
 import com.kyant.shapes.Capsule
 
 private val Bg: Color
@@ -139,7 +141,7 @@ private fun LiquidgramApp() {
             )
         )) {
             // Dedicated backdrop source for the tab bar stays mounted across navigation.
-            Box(Modifier.fillMaxSize().layerBackdrop(navBackdrop)) {
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop).layerBackdrop(navBackdrop)) {
                 Box(Modifier.align(Alignment.TopEnd).offset(110.dp, (-100).dp).size(300.dp)
                     .background(Brush.radialGradient(listOf(Accent.copy(if (dayMode) .16f else .32f), Color.Transparent)), CircleShape)
                     .graphicsLayer { alpha = ambientAlpha })
@@ -259,7 +261,7 @@ private fun ChatsScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize().layerBackdrop(backdrop),
+            Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = if (searchExpanded) 132.dp else 88.dp, bottom = 132.dp)
         ) {
             items(visible) { ChatRow(it) { open(it) } }
@@ -420,77 +422,37 @@ private fun BottomTabs(
     select: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val items = listOf(
-        Icons.Default.ChatBubble to "Чаты",
-        Icons.Default.People to "Контакты",
-        Icons.Default.Settings to "Настройки",
-        Icons.Default.Person to "Профиль"
-    )
-    BoxWithConstraints(
-        modifier.fillMaxWidth().padding(horizontal = 13.dp)
-            .navigationBarsPadding().padding(bottom = 7.dp)
+    LiquidBottomTabs(
+        selectedTabIndex = { selected },
+        onTabSelected = select,
+        backdrop = backdrop,
+        tabsCount = 4,
+        modifier = modifier.fillMaxWidth()
+            .padding(horizontal = 13.dp)
+            .navigationBarsPadding()
+            .padding(bottom = 7.dp)
+            .height(68.dp)
     ) {
-        val itemWidth = maxWidth / items.size
-        val indicatorOffset by animateDpAsState(
-            targetValue = itemWidth * selected,
-            animationSpec = spring(dampingRatio = .82f, stiffness = 420f),
-            label = "bottom-tab-indicator"
+        val items = listOf(
+            Icons.Default.ChatBubble to "Чаты",
+            Icons.Default.People to "Контакты",
+            Icons.Default.Settings to "Настройки",
+            Icons.Default.Person to "Профиль"
         )
-        Box(
-            Modifier.fillMaxWidth().height(68.dp)
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { Capsule() },
-                    effects = {
-                        vibrancy()
-                        blur(9.dp.toPx())
-                        lens(11.dp.toPx(), 14.dp.toPx())
-                    },
-                    highlight = { Highlight.Default },
-                    onDrawSurface = {
-                        drawRect(Brush.verticalGradient(listOf(Color.White.copy(.15f), Color.White.copy(.055f))))
-                    }
+        items.forEachIndexed { index, item ->
+            LiquidBottomTab(onClick = { select(index) }) {
+                Icon(
+                    imageVector = item.first,
+                    contentDescription = item.second,
+                    tint = if (selected == index) TextMain else TextMuted,
+                    modifier = Modifier.size(22.dp)
                 )
-                .border(1.dp, Color.White.copy(.18f), Capsule())
-                .clip(Capsule())
-        ) {
-            Box(
-                Modifier.offset(x = indicatorOffset)
-                    .padding(4.dp)
-                    .width(itemWidth - 8.dp)
-                    .fillMaxHeight()
-                    .clip(Capsule())
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Accent.copy(alpha = .34f), Accent.copy(alpha = .16f))
-                        )
-                    )
-                    .border(1.dp, Color.White.copy(.22f), Capsule())
-            )
-            Row(Modifier.fillMaxSize().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                items.forEachIndexed { index, item ->
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight()
-                            .clip(Capsule())
-                            .clickable { select(index) },
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = item.first,
-                            contentDescription = item.second,
-                            tint = if (selected == index) TextMain else TextMuted,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = item.second,
-                            color = if (selected == index) TextMain else TextMuted,
-                            fontSize = 10.sp,
-                            fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    }
-                }
+                Text(
+                    text = item.second,
+                    color = if (selected == index) TextMain else TextMuted,
+                    fontSize = 10.sp,
+                    fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal
+                )
             }
         }
     }
@@ -506,7 +468,7 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
     ) }
     BackHandler(onBack = back)
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(
+        Box(Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(Color(0xFF111B32), Bg, Color(0xFF171329)))
         )) {
             LazyColumn(Modifier.fillMaxSize().imePadding(), reverseLayout = true,
@@ -565,13 +527,22 @@ private fun MessageBubble(message: Message) {
 
 @Composable
 private fun SimplePage(backdrop: LayerBackdrop, title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().layerBackdrop(backdrop).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, color = TextMain, fontSize = 23.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(8.dp))
-        GlassPanel(backdrop, Modifier.fillMaxWidth(), 24.dp) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 5.dp), content = content)
-        }
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            title,
+            color = TextMain,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)
+        )
+        Column(
+            Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(0.dp),
+            content = content
+        )
     }
 }
 
