@@ -18,6 +18,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -172,7 +177,7 @@ private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, s
                 .background(Brush.linearGradient(listOf(Color(0xFF10182A), Color(0xFF090D18), Color(0xFF171329))))
                 .layerBackdrop(backdrop)
                 .glassBackdrop(glassBackdrop),
-            contentPadding = PaddingValues(top = 148.dp, bottom = 110.dp)
+            contentPadding = PaddingValues(top = 112.dp, bottom = 110.dp)
         ) {
             items(chats) { chat -> ChatRow(chat) { onOpenChat(chat) } }
         }
@@ -189,7 +194,7 @@ private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, s
                 tintAmount = 0.34f
             ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                .statusBarsPadding().padding(top = 8.dp).height(116.dp)
+                .statusBarsPadding().padding(top = 6.dp).height(90.dp)
                 .glassLampFollowsFinger(headerLamp),
             cornerRadius = 28.dp,
             lamp = headerLamp,
@@ -197,19 +202,19 @@ private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, s
             lampInk = Color.White
         ) {
             Column(
-                Modifier.fillMaxSize().padding(13.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().height(34.dp),
+                    Modifier.fillMaxWidth().height(27.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Liquidgram", color = PrimaryText, fontSize = 21.sp,
+                    Text("Liquidgram", color = PrimaryText, fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Icon(Icons.Default.Edit, "Новое сообщение", tint = PrimaryText)
                 }
                 Row(
-                    Modifier.fillMaxWidth().height(46.dp)
+                    Modifier.fillMaxWidth().height(37.dp)
                         .drawBackdrop(
                             backdrop = backdrop,
                             shape = { RoundedCornerShape(18.dp) },
@@ -429,6 +434,12 @@ private fun Bubble(msg: Msg) {
 @Composable
 private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (Int) -> Unit) {
     val lamp = rememberGlassLamp()
+    var barPressed by remember { mutableStateOf(false) }
+    val barScale by animateFloatAsState(
+        targetValue = if (barPressed) 0.965f else 1f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "bottomBarPress"
+    )
     val items = listOf(
         Triple("Чаты", Icons.Default.ChatBubble, 0),
         Triple("Контакты", Icons.Default.People, 1),
@@ -450,6 +461,21 @@ private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (In
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .height(76.dp)
+            .graphicsLayer {
+                scaleX = barScale
+                scaleY = barScale
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    barPressed = true
+                    try {
+                        waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                    } finally {
+                        barPressed = false
+                    }
+                }
+            }
             .glassLampFollowsFinger(lamp),
         cornerRadius = 38.dp,
         lamp = lamp,
