@@ -624,33 +624,70 @@ private fun SettingsPage(backdrop: LayerBackdrop, onOpen: (String) -> Unit) {
 
 @Composable
 private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: () -> Unit) {
-    var enabled by remember(title) { mutableStateOf(true) }
-    var choice by remember(title) { mutableStateOf("По умолчанию") }
+    val options = when (title) {
+        "Аккаунт" -> listOf("Изменить номер телефона", "Имя пользователя", "О себе", "Двухэтапная аутентификация", "Код-пароль")
+        "Настройки чатов" -> listOf("Тема оформления", "Размер текста", "Фон чатов", "Углы сообщений", "Анимации", "Автовоспроизведение GIF")
+        "Конфиденциальность" -> listOf("Последняя активность", "Фотография профиля", "Номер телефона", "Звонки", "Пересылка сообщений", "Группы и каналы", "Заблокированные пользователи")
+        "Уведомления и звуки" -> listOf("Личные чаты", "Группы", "Каналы", "Звуки приложения", "Вибрация", "Предпросмотр сообщений")
+        "Данные и память" -> listOf("Использование сети", "Использование памяти", "Автозагрузка через мобильную сеть", "Автозагрузка через Wi-Fi", "Сохранять в галерею")
+        "Папки с чатами" -> listOf("Создать папку", "Все чаты", "Непрочитанные", "Личные", "Группы", "Каналы")
+        "Устройства" -> listOf("Текущая сессия", "Завершить другие сеансы", "Подключить устройство")
+        "Энергосбережение" -> listOf("Автовоспроизведение видео", "Анимации интерфейса", "Эффекты Liquid Glass", "Снижать частоту обновления")
+        "Язык" -> listOf("Русский", "English", "Язык системы")
+        "Telegram Premium" -> listOf("Преимущества Premium", "Управление подпиской")
+        "Telegram Stars" -> listOf("Баланс звёзд", "История операций")
+        "Telegram Business" -> listOf("Часы работы", "Местоположение", "Быстрые ответы", "Приветствия")
+        "Отправить подарок" -> listOf("Подарки", "Мои подарки")
+        "Задать вопрос" -> listOf("Написать в поддержку", "Сообщить о проблеме")
+        "Частые вопросы" -> listOf("Аккаунт и вход", "Сообщения", "Звонки", "Безопасность")
+        "Возможности Telegram" -> listOf("Истории", "Группы и каналы", "Боты", "Стикеры")
+        else -> listOf("Открыть документ", "Подробнее")
+    }
+    val toggles = remember(title) { mutableStateMapOf<String, Boolean>() }
+    var selected by remember(title) { mutableStateOf(options.firstOrNull().orEmpty()) }
     Column(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = TextMain) }
             Text(title, color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text("Параметры раздела", color = TextMuted, fontSize = 13.sp,
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
-        Row(Modifier.fillMaxWidth().clickable { enabled = !enabled }.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Включено", color = TextMain, fontSize = 15.sp)
-                Text("Локальная настройка интерфейса", color = TextMuted, fontSize = 12.sp)
+        LazyColumn(contentPadding = PaddingValues(bottom = 110.dp)) {
+            items(options) { option ->
+                val toggleable = title in listOf("Настройки чатов", "Конфиденциальность", "Уведомления и звуки", "Данные и память", "Энергосбережение")
+                Row(
+                    Modifier.fillMaxWidth().clickable {
+                        selected = option
+                        if (toggleable) toggles[option] = !(toggles[option] ?: false)
+                    }.padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(option, color = TextMain, fontSize = 15.sp)
+                        if (selected == option && title == "Устройства") {
+                            Text("Список устройств пока демонстрационный", color = TextMuted, fontSize = 11.sp)
+                        }
+                    }
+                    if (toggleable) {
+                        GlassToggle(
+                            checked = toggles[option] ?: (option == "Анимации интерфейса"),
+                            onCheckedChange = { toggles[option] = it }
+                        )
+                    } else if (selected == option) {
+                        Icon(Icons.Default.Check, null, tint = Accent, modifier = Modifier.size(19.dp))
+                    } else {
+                        Icon(Icons.Default.ChevronRight, null, tint = TextMuted, modifier = Modifier.size(19.dp))
+                    }
+                }
+                HorizontalDivider(color = TextMuted.copy(alpha = .13f), thickness = .6.dp,
+                    modifier = Modifier.padding(start = 16.dp))
             }
-            GlassToggle(checked = enabled, onCheckedChange = { enabled = it })
-        }
-        HorizontalDivider(color = TextMuted.copy(.14f))
-        listOf("По умолчанию", "Включено", "Выключено").forEach { option ->
-            Row(Modifier.fillMaxWidth().clickable { choice = option }.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(option, color = TextMain, modifier = Modifier.weight(1f))
-                if (choice == option) Icon(Icons.Default.Check, null, tint = Accent)
+            item {
+                Text(
+                    "Это демонстрационные настройки Liquidgram. Реальные аккаунт, синхронизация и сетевые функции пока не подключены.",
+                    color = TextMuted, fontSize = 12.sp,
+                    modifier = Modifier.padding(16.dp)
+                )
             }
         }
-        Text("Изменения пока сохраняются только в демонстрационном интерфейсе.",
-            color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
     }
 }
 
