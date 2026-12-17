@@ -271,12 +271,13 @@ fun LiquidBottomTabs(
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
                             if (isLightTheme) Color.White.copy(0.30f)
-                            else Color.White.copy(0.16f),
+                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
                             alpha = 1f
                         )
                         drawRect(
-                            if (isLightTheme) Color.Black else Color.White,
-                            alpha = 0.035f + 0.055f * progress
+                            Color.Black,
+                            alpha = if (isLightTheme) 0.035f + 0.055f * progress
+                            else 0.10f + 0.08f * progress
                         )
                     }
                 )
