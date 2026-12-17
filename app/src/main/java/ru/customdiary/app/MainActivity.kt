@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -48,14 +50,17 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.catalog.components.LiquidBottomTabs
-import com.kyant.backdrop.catalog.components.LiquidBottomTab
 
-private val Bg = Color(0xFF080B13)
-private val TextMain = Color(0xFFF4F5FC)
-private val TextMuted = Color(0xFF929CB2)
-private val Accent = Color(0xFF9B8CFF)
-private val Mint = Color(0xFF72E0C0)
+private val Bg: Color
+    @Composable get() = MaterialTheme.colorScheme.background
+private val TextMain: Color
+    @Composable get() = MaterialTheme.colorScheme.onBackground
+private val TextMuted: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val Accent: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
+private val Mint: Color
+    @Composable get() = MaterialTheme.colorScheme.tertiary
 
 private data class Chat(
     val name: String, val message: String, val time: String,
@@ -82,48 +87,125 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
 @Composable
 private fun LiquidgramApp() {
     var tab by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
+    var searchExpanded by remember { mutableStateOf(false) }
     var activeChat by remember { mutableStateOf<Chat?>(null) }
+    var dayMode by remember { mutableStateOf(false) }
+    var extraPage by remember { mutableStateOf<String?>(null) }
+    var createGroupDialog by remember { mutableStateOf(false) }
+    var proxyDialog by remember { mutableStateOf(false) }
     val backdrop = rememberLayerBackdrop()
     val ambientTransition = rememberInfiniteTransition(label = "ambient-glass")
     val ambientAlpha by ambientTransition.animateFloat(
-        initialValue = 0.82f,
+        initialValue = 0.88f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(7200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(9000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "ambient-alpha"
     )
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = Bg, surface = Color(0xFF171C2A), primary = Accent,
-        onBackground = TextMain, onSurface = TextMain
-    )) {
-        Box(Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF111B32), Bg, Color(0xFF171329)))
-        )) {
-            Box(Modifier.align(Alignment.TopEnd).offset(110.dp, (-100).dp).size(300.dp)
-                .background(Brush.radialGradient(listOf(Accent.copy(.32f), Color.Transparent)), CircleShape).graphicsLayer { alpha = ambientAlpha })
-            Box(Modifier.align(Alignment.BottomStart).offset((-110).dp, 110.dp).size(320.dp)
-                .background(Brush.radialGradient(listOf(Mint.copy(.2f), Color.Transparent)), CircleShape).graphicsLayer { alpha = 1.18f - ambientAlpha * .35f })
+    val colors = if (dayMode) {
+        lightColorScheme(
+            background = Color(0xFFF0F2F8),
+            surface = Color(0xFFF9FAFE),
+            primary = Color(0xFF6558C8),
+            onBackground = Color(0xFF1D2230),
+            onSurface = Color(0xFF1D2230),
+            onSurfaceVariant = Color(0xFF70788A),
+            tertiary = Color(0xFF438F7D)
+        )
+    } else {
+        darkColorScheme(
+            background = Color(0xFF080B13),
+            surface = Color(0xFF171C2A),
+            primary = Color(0xFF9B8CFF),
+            onBackground = Color(0xFFF4F5FC),
+            onSurface = Color(0xFFF4F5FC),
+            onSurfaceVariant = Color(0xFF929CB2),
+            tertiary = Color(0xFF72E0C0)
+        )
+    }
 
-            if (activeChat != null) {
-                ConversationScreen(backdrop, activeChat!!, { activeChat = null })
-            } else {
+    MaterialTheme(colorScheme = colors) {
+        Box(Modifier.fillMaxSize().background(
+            Brush.linearGradient(
+                if (dayMode) listOf(Color(0xFFF7F8FC), Color(0xFFE8ECF6), Color(0xFFF1EDF9))
+                else listOf(Color(0xFF111B32), Bg, Color(0xFF171329))
+            )
+        )) {
+            // Keep one Backdrop source attached while pages change. Previously it moved
+            // between LazyColumn/Column instances during tab navigation.
+            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
                 Box(Modifier.fillMaxSize()) {
-                    when (tab) {
-                        0 -> ChatsScreen(backdrop, query, { query = it }) { activeChat = it }
-                        1 -> SimplePage(backdrop, "Контакты") {
-                            chats.filter { it.online || it.name in listOf("Мама", "Кирилл", "Олег") }.forEach { c ->
-                                ContactRow(c) { activeChat = c }
+                    Box(Modifier.align(Alignment.TopEnd).offset(110.dp, (-100).dp).size(300.dp)
+                        .background(Brush.radialGradient(listOf(Accent.copy(if (dayMode) .16f else .32f), Color.Transparent)), CircleShape)
+                        .graphicsLayer { alpha = ambientAlpha })
+                    Box(Modifier.align(Alignment.BottomStart).offset((-110).dp, 110.dp).size(320.dp)
+                        .background(Brush.radialGradient(listOf(Mint.copy(if (dayMode) .10f else .2f), Color.Transparent)), CircleShape)
+                        .graphicsLayer { alpha = 1.16f - ambientAlpha * .18f })
+
+                    if (activeChat != null) {
+                        ConversationScreen(backdrop, activeChat!!, { activeChat = null })
+                    } else if (extraPage != null) {
+                        SimplePage(backdrop, extraPage!!) { }
+                    } else {
+                        when (tab) {
+                            0 -> ChatsScreen(
+                                backdrop = backdrop,
+                                query = query,
+                                onQuery = { query = it },
+                                searchExpanded = searchExpanded,
+                                onSearchExpanded = { searchExpanded = it; if (!it) query = "" },
+                                onMenuAction = { action ->
+                                    when (action) {
+                                        "Дневной режим" -> dayMode = !dayMode
+                                        "Контакты" -> { tab = 1; searchExpanded = false }
+                                        "Звонки" -> extraPage = "Звонки"
+                                        "Создать группу" -> createGroupDialog = true
+                                        "Избранное" -> activeChat = chats.first()
+                                        "Прокси" -> proxyDialog = true
+                                    }
+                                },
+                                open = { activeChat = it }
+                            )
+                            1 -> SimplePage(backdrop, "Контакты") {
+                                chats.filter { it.online || it.name in listOf("Мама", "Кирилл", "Олег") }.forEach { c ->
+                                    ContactRow(c) { activeChat = c }
+                                }
                             }
+                            2 -> SettingsPage(backdrop)
+                            else -> ProfilePage(backdrop)
                         }
-                        2 -> SettingsPage(backdrop)
-                        else -> ProfilePage(backdrop)
                     }
-                    BottomTabs(backdrop, tab, { tab = it }, Modifier.align(Alignment.BottomCenter))
                 }
+            }
+
+            if (activeChat == null) {
+                BottomTabs(backdrop, tab, { tab = it; extraPage = null; searchExpanded = false }, Modifier.align(Alignment.BottomCenter))
+            }
+
+            if (createGroupDialog) {
+                AlertDialog(
+                    onDismissRequest = { createGroupDialog = false },
+                    title = { Text("Создать группу") },
+                    text = { Text("Создание групп станет доступно после подключения Telegram API.") },
+                    confirmButton = {
+                        TextButton(onClick = { createGroupDialog = false }) { Text("Понятно") }
+                    }
+                )
+            }
+            if (proxyDialog) {
+                AlertDialog(
+                    onDismissRequest = { proxyDialog = false },
+                    title = { Text("Прокси") },
+                    text = { Text("Состояние: отключён") },
+                    confirmButton = {
+                        TextButton(onClick = { proxyDialog = false }) { Text("Закрыть") }
+                    }
+                )
             }
         }
     }
@@ -161,41 +243,136 @@ private fun GlassPanel(
     )
 }
 
+
 @Composable
-private fun ChatsScreen(backdrop: LayerBackdrop, query: String, onQuery: (String) -> Unit, open: (Chat) -> Unit) {
+private fun ChatsScreen(
+    backdrop: LayerBackdrop,
+    query: String,
+    onQuery: (String) -> Unit,
+    searchExpanded: Boolean,
+    onSearchExpanded: (Boolean) -> Unit,
+    onMenuAction: (String) -> Unit,
+    open: (Chat) -> Unit
+) {
     val visible = chats.filter { it.name.contains(query, true) || it.message.contains(query, true) }
+    var menuExpanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize().layerBackdrop(backdrop),
-            contentPadding = PaddingValues(top = 112.dp, bottom = 132.dp)
-        ) { items(visible) { ChatRow(it) { open(it) } } }
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = if (searchExpanded) 132.dp else 88.dp, bottom = 132.dp)
+        ) {
+            items(visible) { ChatRow(it) { open(it) } }
+        }
 
-        GlassPanel(backdrop, Modifier.fillMaxWidth().align(Alignment.TopCenter)
-            .padding(horizontal = 12.dp).statusBarsPadding().padding(top = 6.dp).height(82.dp), 26.dp) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Liquidgram", color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f))
-                    Icon(Icons.Default.Edit, "Новое сообщение", tint = TextMain)
-                }
-                Row(Modifier.fillMaxWidth().height(34.dp)
-                     .clip(RoundedCornerShape(17.dp))
-                    .background(Color.White.copy(.075f))
-                    .padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, null, tint = TextMuted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Box(Modifier.weight(1f)) {
-                        if (query.isEmpty()) Text("Поиск", color = TextMuted)
-                        BasicTextField(query, onQuery, singleLine = true,
-                            textStyle = TextStyle(color = TextMain, fontSize = 15.sp),
-                            cursorBrush = SolidColor(Accent), modifier = Modifier.fillMaxWidth())
+        GlassPanel(
+            backdrop,
+            Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                .padding(horizontal = 8.dp).statusBarsPadding().padding(top = 5.dp)
+                .height(if (searchExpanded) 104.dp else 60.dp),
+            23.dp,
+            .88f
+        ) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 5.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().height(48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy((-5).dp), verticalAlignment = Alignment.CenterVertically) {
+                        StoryBubble("М", Color(0xFF4C9CBA))
+                        StoryBubble("К", Color(0xFFB17D9C))
                     }
-                    if (query.isNotEmpty()) Icon(Icons.Default.Close, "Очистить", tint = TextMuted,
-                        modifier = Modifier.clickable { onQuery("") })
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Liquidgram",
+                        color = TextMain,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = { onSearchExpanded(!searchExpanded) }, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            if (searchExpanded) Icons.Default.Close else Icons.Default.Search,
+                            if (searchExpanded) "Закрыть поиск" else "Поиск",
+                            tint = TextMain,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(40.dp)) {
+                            Icon(Icons.Default.MoreVert, "Меню", tint = TextMain, modifier = Modifier.size(23.dp))
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false }
+                        ) {
+                            listOf("Дневной режим", "Контакты", "Звонки", "Создать группу", "Избранное").forEach { item ->
+                                DropdownMenuItem(
+                                    text = { Text(item) },
+                                    onClick = { menuExpanded = false; onMenuAction(item) }
+                                )
+                            }
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("Прокси")
+                                        Spacer(Modifier.width(28.dp))
+                                        Text("Отключён", color = TextMuted, fontSize = 12.sp)
+                                    }
+                                },
+                                onClick = { menuExpanded = false; onMenuAction("Прокси") }
+                            )
+                        }
+                    }
+                }
+
+                if (searchExpanded) {
+                    Row(
+                        Modifier.fillMaxWidth().height(40.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(if (dayModeForSearchPlaceholder()) .32f else .075f))
+                            .padding(horizontal = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Search, null, tint = TextMuted, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.weight(1f)) {
+                            if (query.isEmpty()) Text("Поиск", color = TextMuted, fontSize = 14.sp)
+                            BasicTextField(
+                                value = query,
+                                onValueChange = onQuery,
+                                singleLine = true,
+                                textStyle = TextStyle(color = TextMain, fontSize = 14.sp),
+                                cursorBrush = SolidColor(Accent),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        if (query.isNotEmpty()) {
+                            Icon(Icons.Default.Close, "Очистить", tint = TextMuted,
+                                modifier = Modifier.clickable { onQuery("") }.size(18.dp))
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun dayModeForSearchPlaceholder(): Boolean = MaterialTheme.colorScheme.background.red > 0.5f
+
+@Composable
+private fun StoryBubble(initial: String, color: Color) {
+    Box(
+        Modifier.size(34.dp)
+            .border(1.5.dp, Brush.sweepGradient(listOf(Accent, Mint, Accent)), CircleShape)
+            .padding(3.dp)
+            .clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(color, color.copy(alpha = .62f)))),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(initial, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -234,6 +411,7 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
     }
 }
 
+
 @Composable
 private fun BottomTabs(
     backdrop: LayerBackdrop,
@@ -247,33 +425,71 @@ private fun BottomTabs(
         Icons.Default.Settings to "Настройки",
         Icons.Default.Person to "Профиль"
     )
-    val selectedValue by rememberUpdatedState(selected)
-    val selectedIndex = remember { { selectedValue } }
-    LiquidBottomTabs(
-        selectedTabIndex = selectedIndex,
-        onTabSelected = select,
-        backdrop = backdrop,
-        tabsCount = items.size,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .navigationBarsPadding()
-            .padding(bottom = 8.dp)
+    BoxWithConstraints(
+        modifier.fillMaxWidth().padding(horizontal = 13.dp)
+            .navigationBarsPadding().padding(bottom = 7.dp)
     ) {
-        items.forEachIndexed { index, item ->
-            LiquidBottomTab(onClick = { select(index) }) {
-                Icon(
-                    imageVector = item.first,
-                    contentDescription = item.second,
-                    tint = if (selected == index) Color.White else TextMuted,
-                    modifier = Modifier.size(23.dp)
+        val itemWidth = maxWidth / items.size
+        val indicatorOffset by animateDpAsState(
+            targetValue = itemWidth * selected,
+            animationSpec = spring(dampingRatio = .82f, stiffness = 420f),
+            label = "bottom-tab-indicator"
+        )
+        Box(
+            Modifier.fillMaxWidth().height(68.dp)
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { Capsule() },
+                    effects = {
+                        vibrancy()
+                        blur(9.dp.toPx())
+                        lens(11.dp.toPx(), 14.dp.toPx())
+                    },
+                    highlight = { Highlight.Default },
+                    onDrawSurface = {
+                        drawRect(Brush.verticalGradient(listOf(Color.White.copy(.15f), Color.White.copy(.055f))))
+                    }
                 )
-                Text(
-                    text = item.second,
-                    color = if (selected == index) Color.White else TextMuted,
-                    fontSize = 10.sp,
-                    fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal
-                )
+                .border(1.dp, Color.White.copy(.18f), Capsule())
+                .clip(Capsule())
+        ) {
+            Box(
+                Modifier.offset(x = indicatorOffset)
+                    .padding(4.dp)
+                    .width(itemWidth - 8.dp)
+                    .fillMaxHeight()
+                    .clip(Capsule())
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Accent.copy(alpha = .34f), Accent.copy(alpha = .16f))
+                        )
+                    )
+                    .border(1.dp, Color.White.copy(.22f), Capsule())
+            )
+            Row(Modifier.fillMaxSize().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                items.forEachIndexed { index, item ->
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clip(Capsule())
+                            .clickable { select(index) },
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = item.first,
+                            contentDescription = item.second,
+                            tint = if (selected == index) TextMain else TextMuted,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = item.second,
+                            color = if (selected == index) TextMain else TextMuted,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
+                }
             }
         }
     }
@@ -289,7 +505,7 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
     ) }
     BackHandler(onBack = back)
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(
+        Box(Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(Color(0xFF111B32), Bg, Color(0xFF171329)))
         )) {
             LazyColumn(Modifier.fillMaxSize().imePadding(), reverseLayout = true,
@@ -348,7 +564,7 @@ private fun MessageBubble(message: Message) {
 
 @Composable
 private fun SimplePage(backdrop: LayerBackdrop, title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().layerBackdrop(backdrop).padding(14.dp),
+    Column(Modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = TextMain, fontSize = 23.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(8.dp))
