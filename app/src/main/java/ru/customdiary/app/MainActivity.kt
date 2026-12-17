@@ -281,7 +281,7 @@ private data class Msg(val text: String, val time: String, val mine: Boolean)
 @Composable
 private fun ConversationScreen(
     glassBackdrop: GlassBackdrop,
-    backdrop: Backdrop,
+    backdrop: LayerBackdrop,
     chat: ChatPreview,
     onBack: () -> Unit
 ) {
@@ -447,15 +447,6 @@ private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (In
         lamp = lamp,
         dark = true,
         lampInk = Color.White,
-        lighting = { size ->
-            val inset = 6.dp.toPx()
-            val cell = size.width / items.size
-            val left = selected * cell + inset
-            selection = Rect(left, inset, left + cell - inset * 2f, size.height - inset)
-            selectionOn = .95f
-            selectionColor = Accent
-            selectionInk = Color.White
-        }
     ) {
         Row(
             Modifier.fillMaxSize().padding(5.dp),
@@ -468,6 +459,12 @@ private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (In
                 Column(
                     Modifier.weight(1f).fillMaxHeight()
                         .clip(RoundedCornerShape(28.dp))
+                        .background(if (isSelected) Accent.copy(alpha = 0.24f) else Color.Transparent)
+                        .border(
+                            width = if (isSelected) 0.8.dp else 0.dp,
+                            color = if (isSelected) Color.White.copy(alpha = 0.30f) else Color.Transparent,
+                            shape = RoundedCornerShape(28.dp)
+                        )
                         .clickable { onSelect(index) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -485,7 +482,7 @@ private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (In
 }
 
 @Composable
-private fun Page(title: String, glassBackdrop: GlassBackdrop, backdrop: Backdrop, content: @Composable ColumnScope.() -> Unit) {
+private fun Page(title: String, glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().layerBackdrop(backdrop).glassBackdrop(glassBackdrop).verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -522,7 +519,7 @@ private fun Item(icon: ImageVector, color: Color, title: String, sub: String, on
 }
 
 @Composable
-private fun ContactsPage(glassBackdrop: GlassBackdrop, backdrop: Backdrop, onOpen: (ChatPreview) -> Unit) = Page("Контакты", glassBackdrop, backdrop) {
+private fun ContactsPage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, onOpen: (ChatPreview) -> Unit) = Page("Контакты", glassBackdrop, backdrop) {
     Card {
         previewChats.filter { it.name in listOf("Александр", "Мама", "Кирилл", "Олег") }.forEach { c ->
             Row(
@@ -541,7 +538,7 @@ private fun ContactsPage(glassBackdrop: GlassBackdrop, backdrop: Backdrop, onOpe
 }
 
 @Composable
-private fun SettingsPage(glassBackdrop: GlassBackdrop, backdrop: Backdrop) {
+private fun SettingsPage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop) {
     var open by remember { mutableStateOf<String?>(null) }
     var enabled by remember { mutableStateOf(setOf("Уведомления")) }
     Page("Настройки", glassBackdrop, backdrop) {
@@ -571,7 +568,7 @@ private fun SettingsPage(glassBackdrop: GlassBackdrop, backdrop: Backdrop) {
 }
 
 @Composable
-private fun ProfilePage(glassBackdrop: GlassBackdrop, backdrop: Backdrop) = Page("Профиль", glassBackdrop, backdrop) {
+private fun ProfilePage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop) = Page("Профиль", glassBackdrop, backdrop) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar(ChatPreview("Вы", "", "", "В", Accent), 96.dp)
         Spacer(Modifier.height(8.dp))
