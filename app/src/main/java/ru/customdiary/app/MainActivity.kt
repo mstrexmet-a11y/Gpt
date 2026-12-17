@@ -37,7 +37,7 @@ import io.github.angelomarzocchi.glass.glassBackdrop
 import io.github.angelomarzocchi.glass.prepareGlass
 import io.github.angelomarzocchi.glass.rememberGlassBackdrop
 import io.github.angelomarzocchi.glass.rememberGlassLamp
-import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -157,7 +157,7 @@ private fun LiquidgramApp() {
 }
 
 @Composable
-private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: Backdrop, search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
+private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
     val chats = previewChats.filter {
         it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true)
     }
