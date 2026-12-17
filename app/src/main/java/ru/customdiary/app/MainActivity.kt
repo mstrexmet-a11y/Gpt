@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.activity.compose.setContent
@@ -28,12 +29,18 @@ import androidx.compose.material3.*
 import com.wexpa.liquidglass.Glass
 import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.glassEffect
+import io.github.angelomarzocchi.glass.GlassBackdrop
+import io.github.angelomarzocchi.glass.GlassMaterial
+import io.github.angelomarzocchi.glass.GlassSurface
+import io.github.angelomarzocchi.glass.glassLampFollowsFinger
+import io.github.angelomarzocchi.glass.prepareGlass
+import io.github.angelomarzocchi.glass.rememberGlassBackdrop
+import io.github.angelomarzocchi.glass.rememberGlassLamp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import androidx.compose.runtime.*
@@ -48,6 +55,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 private val Background = Color(0xFF080B13)
 private val PrimaryText = Color(0xFFF4F5FC)
@@ -59,6 +69,7 @@ private val GlassFill = Color(0x22FFFFFF)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch(Dispatchers.Default) { prepareGlass() }
         setContent { LiquidgramApp() }
     }
 }
@@ -95,6 +106,7 @@ private fun LiquidgramApp() {
     var selectedChat by remember { mutableStateOf<ChatPreview?>(null) }
 
     LiquidGlassTheme(dark = true, background = Background, renderScale = 1f) {
+    val glassBackdrop = rememberGlassBackdrop()
     val backdrop = rememberLayerBackdrop()
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background,
@@ -120,20 +132,20 @@ private fun LiquidgramApp() {
             )
 
             if (selectedChat != null) {
-                ConversationScreen(backdrop = backdrop, chat = selectedChat!!, onBack = { selectedChat = null })
+                ConversationScreen(glassBackdrop = glassBackdrop, backdrop = backdrop, chat = selectedChat!!, onBack = { selectedChat = null })
             } else {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
-                        GlassBottomBar(backdrop = backdrop, selected = selectedTab, onSelect = { selectedTab = it })
+                        GlassBottomBar(backdrop = glassBackdrop, selected = selectedTab, onSelect = { selectedTab = it })
                     },
                 ) { padding ->
                     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         when (selectedTab) {
-                            0 -> ChatsScreen(backdrop, search, { search = it }, { selectedChat = it })
-                            1 -> ContactsPage(backdrop) { selectedChat = it }
-                            2 -> SettingsPage(backdrop)
-                            else -> ProfilePage(backdrop)
+                            0 -> ChatsScreen(glassBackdrop, backdrop, search, { search = it }, { selectedChat = it })
+                            1 -> ContactsPage(glassBackdrop, backdrop) { selectedChat = it }
+                            2 -> SettingsPage(glassBackdrop, backdrop)
+                            else -> ProfilePage(glassBackdrop, backdrop)
                         }
                     }
                 }
@@ -144,55 +156,75 @@ private fun LiquidgramApp() {
 }
 
 @Composable
-private fun ChatsScreen(backdrop: Backdrop, search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
+private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: Backdrop, search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
     val chats = previewChats.filter {
         it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true)
     }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize().layerBackdrop(backdrop),
-            contentPadding = PaddingValues(top = 132.dp, bottom = 110.dp)
+            Modifier.fillMaxSize()
+                .background(Brush.linearGradient(listOf(Color(0xFF10182A), Color(0xFF090D18), Color(0xFF171329))))
+                .layerBackdrop(backdrop)
+                .glassBackdrop(glassBackdrop),
+            contentPadding = PaddingValues(top = 148.dp, bottom = 110.dp)
         ) {
             items(chats) { chat -> ChatRow(chat) { onOpenChat(chat) } }
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { RoundedCornerShape(28.dp) },
-                        effects = { vibrancy(); blur(18f); lens(24f, 24f, depthEffect = true, chromaticAberration = true) },
-                        highlight = { Highlight(width = 1.dp) }
-                    )
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
+        val headerLamp = rememberGlassLamp()
+        GlassSurface(
+            backdrop = glassBackdrop,
+            material = GlassMaterial.liquid(true, finish = 0.34f).copy(
+                hairline = 0.95f,
+                farHairline = 0.72f,
+                hairlineWidth = 1.1.dp,
+                hairlineFocus = 2.4f,
+                rimGlow = 0.24f,
+                shadow = 0.42f,
+                tintAmount = 0.34f
+            ),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+                .statusBarsPadding().padding(top = 8.dp).height(116.dp)
+                .glassLampFollowsFinger(headerLamp),
+            cornerRadius = 28.dp,
+            lamp = headerLamp,
+            dark = true,
+            lampInk = Color.White
+        ) {
+            Column(
+                Modifier.fillMaxSize().padding(13.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                Text("Liquidgram", color = PrimaryText, fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Icon(Icons.Default.Edit, "Новое сообщение", tint = PrimaryText)
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth()
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { RoundedCornerShape(24.dp) },
-                        effects = { vibrancy(); blur(16f); lens(20f, 20f, depthEffect = true, chromaticAberration = true) },
-                        highlight = { Highlight(width = 1.dp) }
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Search, null, tint = MutedText, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.weight(1f)) {
-                    if (search.isEmpty()) Text("Поиск", color = MutedText)
-                    BasicTextField(
-                        value = search, onValueChange = onSearch, singleLine = true,
-                        textStyle = TextStyle(color = PrimaryText, fontSize = 16.sp),
-                        cursorBrush = SolidColor(Accent),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                Row(
+                    Modifier.fillMaxWidth().height(34.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Liquidgram", color = PrimaryText, fontSize = 21.sp,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.Edit, "Новое сообщение", tint = PrimaryText)
+                }
+                Row(
+                    Modifier.fillMaxWidth().height(46.dp)
+                        .drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { RoundedCornerShape(18.dp) },
+                            effects = { vibrancy(); blur(13.dp.toPx()) },
+                            highlight = { Highlight.Ambient.copy(width = 1.dp, blurRadius = 2.dp, alpha = 0.78f) },
+                            onDrawSurface = { drawRect(Color.White.copy(alpha = 0.075f)) }
+                        )
+                        .padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Search, null, tint = MutedText, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.weight(1f)) {
+                        if (search.isEmpty()) Text("Поиск", color = MutedText)
+                        BasicTextField(
+                            value = search, onValueChange = onSearch, singleLine = true,
+                            textStyle = TextStyle(color = PrimaryText, fontSize = 16.sp),
+                            cursorBrush = SolidColor(Accent),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
@@ -246,7 +278,12 @@ private fun ChatRow(chat: ChatPreview, onClick: () -> Unit) {
 private data class Msg(val text: String, val time: String, val mine: Boolean)
 
 @Composable
-private fun ConversationScreen(backdrop: Backdrop, chat: ChatPreview, onBack: () -> Unit) {
+private fun ConversationScreen(
+    glassBackdrop: GlassBackdrop,
+    backdrop: Backdrop,
+    chat: ChatPreview,
+    onBack: () -> Unit
+) {
     var message by remember { mutableStateOf("") }
     val messages = remember {
         mutableStateListOf<Msg>().apply {
@@ -258,82 +295,104 @@ private fun ConversationScreen(backdrop: Backdrop, chat: ChatPreview, onBack: ()
         }
     }
     BackHandler(onBack = onBack)
-    Box(Modifier.fillMaxSize().drawBehind {
-        val step = 72.dp.toPx()
-        var y = 0f
-        var row = 0
-        while (y < size.height) {
-            var x = if (row % 2 == 0) 0f else step / 2
-            while (x < size.width) {
-                drawCircle(Accent.copy(alpha = .16f), 9.dp.toPx(), Offset(x, y))
-                drawCircle(Mint.copy(alpha = .14f), 4.dp.toPx(), Offset(x + step / 3, y + step / 3))
-                x += step
-            }
-            y += step / 2
-            row++
-        }
-    }) {
-        LazyColumn(
-            Modifier.fillMaxSize().imePadding().layerBackdrop(backdrop),
-            reverseLayout = true,
-            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 110.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items(messages.asReversed()) { Bubble(it) }
-        }
-        Row(
-            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(8.dp)
-                .fillMaxWidth()
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { RoundedCornerShape(30.dp) },
-                    effects = { vibrancy(); blur(22f); lens(28f, 28f, depthEffect = true, chromaticAberration = true) },
-                    highlight = { Highlight(width = 1.dp) }
-                )
-                .padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = PrimaryText)
-            }
-            Avatar(chat, 40.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(chat.name, color = PrimaryText, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(if (chat.online) "в сети" else "был(а) недавно", color = MutedText, fontSize = 12.sp)
-            }
-            IconButton(onClick = { }) { Icon(Icons.Default.MoreVert, "Ещё", tint = PrimaryText) }
-        }
-        Row(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(8.dp)
-                .fillMaxWidth()
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { RoundedCornerShape(28.dp) },
-                    effects = { vibrancy(); blur(22f); lens(28f, 28f, depthEffect = true, chromaticAberration = true) },
-                    highlight = { Highlight(width = 1.dp) }
-                )
-                .padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { }) { Icon(Icons.Default.AttachFile, "Вложение", tint = MutedText) }
-            Box(Modifier.weight(1f)) {
-                if (message.isEmpty()) Text("Сообщение", color = MutedText)
-                BasicTextField(
-                    value = message, onValueChange = { message = it }, maxLines = 4,
-                    textStyle = TextStyle(color = PrimaryText, fontSize = 16.sp),
-                    cursorBrush = SolidColor(Accent),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            IconButton(onClick = {
-                if (message.isNotBlank()) {
-                    messages.add(Msg(message.trim(), "сейчас", true))
-                    message = ""
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize()
+                .drawBehind {
+                    val step = 72.dp.toPx()
+                    var y = 0f
+                    var row = 0
+                    while (y < size.height) {
+                        var x = if (row % 2 == 0) 0f else step / 2
+                        while (x < size.width) {
+                            drawCircle(Accent.copy(alpha = .16f), 9.dp.toPx(), Offset(x, y))
+                            drawCircle(Mint.copy(alpha = .14f), 4.dp.toPx(), Offset(x + step / 3, y + step / 3))
+                            x += step
+                        }
+                        y += step / 2
+                        row++
+                    }
                 }
-            }) {
-                Icon(if (message.isBlank()) Icons.Default.Mic else Icons.AutoMirrored.Filled.Send,
-                    "Отправить", tint = Accent)
+                .layerBackdrop(backdrop)
+                .glassBackdrop(glassBackdrop)
+        ) {
+            LazyColumn(
+                Modifier.fillMaxSize().imePadding(),
+                reverseLayout = true,
+                contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 110.dp, bottom = 100.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(messages.asReversed()) { Bubble(it) }
+            }
+        }
+
+        val headerLamp = rememberGlassLamp()
+        GlassSurface(
+            backdrop = glassBackdrop,
+            material = GlassMaterial.liquid(true, finish = 0.3f).copy(
+                hairline = 1f, farHairline = .7f, rimGlow = .26f, shadow = .42f
+            ),
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                .statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp)
+                .height(64.dp).glassLampFollowsFinger(headerLamp),
+            cornerRadius = 28.dp,
+            lamp = headerLamp,
+            dark = true
+        ) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = PrimaryText)
+                }
+                Avatar(chat, 40.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(chat.name, color = PrimaryText, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(if (chat.online) "в сети" else "был(а) недавно", color = MutedText, fontSize = 12.sp)
+                }
+                IconButton(onClick = { }) { Icon(Icons.Default.MoreVert, "Ещё", tint = PrimaryText) }
+            }
+        }
+
+        val composerLamp = rememberGlassLamp()
+        GlassSurface(
+            backdrop = glassBackdrop,
+            material = GlassMaterial.liquid(true, finish = 0.48f).copy(
+                hairline = .9f, farHairline = .6f, rimGlow = .18f, shadow = .38f
+            ),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .navigationBarsPadding().imePadding().padding(8.dp)
+                .heightIn(min = 58.dp, max = 116.dp)
+                .glassLampFollowsFinger(composerLamp),
+            cornerRadius = 28.dp,
+            lamp = composerLamp,
+            dark = true
+        ) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 58.dp, max = 116.dp).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { }) { Icon(Icons.Default.AttachFile, "Вложение", tint = MutedText) }
+                Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                    if (message.isEmpty()) Text("Сообщение", color = MutedText)
+                    BasicTextField(
+                        value = message, onValueChange = { message = it }, maxLines = 4,
+                        textStyle = TextStyle(color = PrimaryText, fontSize = 16.sp),
+                        cursorBrush = SolidColor(Accent),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                IconButton(onClick = {
+                    if (message.isNotBlank()) {
+                        messages.add(Msg(message.trim(), "сейчас", true))
+                        message = ""
+                    }
+                }) {
+                    Icon(if (message.isBlank()) Icons.Default.Mic else Icons.AutoMirrored.Filled.Send,
+                        "Отправить", tint = Accent)
+                }
             }
         }
     }
@@ -362,74 +421,72 @@ private fun Bubble(msg: Msg) {
 }
 
 @Composable
-private fun GlassBottomBar(backdrop: Backdrop, selected: Int, onSelect: (Int) -> Unit) {
+private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (Int) -> Unit) {
+    val lamp = rememberGlassLamp()
     val items = listOf(
         Triple("Чаты", Icons.Default.ChatBubble, 0),
         Triple("Контакты", Icons.Default.People, 1),
         Triple("Настройки", Icons.Default.Settings, 2),
         Triple("Профиль", Icons.Default.Person, 3)
     )
-
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(70.dp)
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { RoundedCornerShape(35.dp) },
-                effects = {
-                    vibrancy()
-                    blur(26f)
-                    lens(34f, 34f, depthEffect = true, chromaticAberration = true)
-                },
-                highlight = { Highlight(width = 1.2.dp) }
-            )
-            .padding(7.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    GlassSurface(
+        backdrop = backdrop,
+        material = GlassMaterial.liquid(true, finish = 0.28f).copy(
+            hairline = 1f,
+            farHairline = .75f,
+            hairlineWidth = 1.15.dp,
+            hairlineFocus = 2.5f,
+            rimGlow = .28f,
+            shadow = .48f,
+            tintAmount = .32f
+        ),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .height(72.dp).glassLampFollowsFinger(lamp),
+        cornerRadius = 36.dp,
+        lamp = lamp,
+        dark = true,
+        lampInk = Color.White,
+        lighting = { size ->
+            val inset = 6.dp.toPx()
+            val cell = size.width / items.size
+            val left = selected * cell + inset
+            selection = Rect(left, inset, left + cell - inset * 2f, size.height - inset)
+            selectionOn = .95f
+            selectionColor = Accent
+            selectionInk = Color.White
+        }
     ) {
-        items.forEachIndexed { index, item ->
-            val (label, icon, _) = item
-            val isSelected = selected == index
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(28.dp))
-                    .then(
-                        if (isSelected) Modifier
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.White.copy(alpha = .32f), Color.White.copy(alpha = .08f))
-                                )
-                            )
-                            .border(
-                                0.8.dp,
-                                Brush.verticalGradient(
-                                    listOf(Color.White.copy(alpha = .62f), Color.White.copy(alpha = .06f))
-                                ),
-                                RoundedCornerShape(28.dp)
-                            )
-                        else Modifier
-                    )
-                    .clickable { onSelect(index) },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(icon, contentDescription = label, tint = if (isSelected) Color.White else MutedText,
-                    modifier = Modifier.size(21.dp))
-                Spacer(Modifier.height(3.dp))
-                Text(label, color = if (isSelected) Color.White else MutedText, fontSize = 9.sp, maxLines = 1)
+        Row(
+            Modifier.fillMaxSize().padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEachIndexed { index, item ->
+                val (label, icon, _) = item
+                val isSelected = selected == index
+                Column(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(RoundedCornerShape(28.dp))
+                        .clickable { onSelect(index) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(icon, contentDescription = label,
+                        tint = if (isSelected) Color.White else MutedText,
+                        modifier = Modifier.size(21.dp))
+                    Spacer(Modifier.height(3.dp))
+                    Text(label, color = if (isSelected) Color.White else MutedText,
+                        fontSize = 9.sp, maxLines = 1)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Page(title: String, backdrop: Backdrop, content: @Composable ColumnScope.() -> Unit) {
+private fun Page(title: String, glassBackdrop: GlassBackdrop, backdrop: Backdrop, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().layerBackdrop(backdrop).verticalScroll(rememberScrollState()).padding(12.dp),
+        Modifier.fillMaxSize().layerBackdrop(backdrop).glassBackdrop(glassBackdrop).verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(title, color = PrimaryText, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
@@ -464,7 +521,7 @@ private fun Item(icon: ImageVector, color: Color, title: String, sub: String, on
 }
 
 @Composable
-private fun ContactsPage(backdrop: Backdrop, onOpen: (ChatPreview) -> Unit) = Page("Контакты", backdrop) {
+private fun ContactsPage(glassBackdrop: GlassBackdrop, backdrop: Backdrop, onOpen: (ChatPreview) -> Unit) = Page("Контакты", glassBackdrop, backdrop) {
     Card {
         previewChats.filter { it.name in listOf("Александр", "Мама", "Кирилл", "Олег") }.forEach { c ->
             Row(
@@ -483,10 +540,10 @@ private fun ContactsPage(backdrop: Backdrop, onOpen: (ChatPreview) -> Unit) = Pa
 }
 
 @Composable
-private fun SettingsPage(backdrop: Backdrop) {
+private fun SettingsPage(glassBackdrop: GlassBackdrop, backdrop: Backdrop) {
     var open by remember { mutableStateOf<String?>(null) }
     var enabled by remember { mutableStateOf(setOf("Уведомления")) }
-    Page("Настройки", backdrop) {
+    Page("Настройки", glassBackdrop, backdrop) {
         Card {
             Item(Icons.Default.Notifications, Color(0xFFD65C68), "Уведомления", "Звуки и сообщения") { open = "Уведомления" }
             Item(Icons.Default.Lock, Color(0xFF7D8799), "Конфиденциальность", "Кто видит ваши данные") { open = "Конфиденциальность" }
@@ -513,7 +570,7 @@ private fun SettingsPage(backdrop: Backdrop) {
 }
 
 @Composable
-private fun ProfilePage(backdrop: Backdrop) = Page("Профиль", backdrop) {
+private fun ProfilePage(glassBackdrop: GlassBackdrop, backdrop: Backdrop) = Page("Профиль", glassBackdrop, backdrop) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar(ChatPreview("Вы", "", "", "В", Accent), 96.dp)
         Spacer(Modifier.height(8.dp))
