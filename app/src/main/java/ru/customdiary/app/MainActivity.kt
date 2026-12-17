@@ -101,6 +101,7 @@ private fun LiquidgramApp() {
     var extraPage by remember { mutableStateOf<String?>(null) }
     var createGroupDialog by remember { mutableStateOf(false) }
     var proxyDialog by remember { mutableStateOf(false) }
+    var settingsDetail by remember { mutableStateOf<String?>(null) }
     val backdrop = rememberLayerBackdrop()
     val navBackdrop = rememberLayerBackdrop()
     val ambientTransition = rememberInfiniteTransition(label = "ambient-glass")
@@ -155,6 +156,8 @@ private fun LiquidgramApp() {
                     ConversationScreen(backdrop, activeChat!!, { activeChat = null })
                 } else if (extraPage != null) {
                     SimplePage(backdrop, extraPage!!) { }
+                } else if (tab == 2 && settingsDetail != null) {
+                    SettingsDetailPage(backdrop, settingsDetail!!) { settingsDetail = null }
                 } else {
                     when (tab) {
                         0 -> ChatsScreen(
@@ -180,14 +183,14 @@ private fun LiquidgramApp() {
                                 ContactRow(c) { activeChat = c }
                             }
                         }
-                        2 -> SettingsPage(backdrop)
+                        2 -> SettingsPage(backdrop, onOpen = { settingsDetail = it })
                         else -> ProfilePage(backdrop)
                     }
                 }
             }
 
             if (activeChat == null) {
-                BottomTabs(navBackdrop, tab, { tab = it; extraPage = null; searchExpanded = false }, Modifier.align(Alignment.BottomCenter))
+                BottomTabs(navBackdrop, tab, { tab = it; extraPage = null; settingsDetail = null; searchExpanded = false }, Modifier.align(Alignment.BottomCenter))
             }
 
             if (createGroupDialog) {
@@ -470,7 +473,7 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
         Box(Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(Color(0xFF111B32), Bg, Color(0xFF171329)))
         )) {
-            LazyColumn(Modifier.fillMaxSize().imePadding(), reverseLayout = true,
+            LazyColumn(Modifier.fillMaxSize().layerBackdrop(backdrop).imePadding(), reverseLayout = true,
                 contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 100.dp, bottom = 94.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(messages.asReversed()) { msg -> MessageBubble(backdrop, msg) }
@@ -562,26 +565,94 @@ private fun ContactRow(chat: Chat, open: () -> Unit) {
 }
 
 @Composable
-private fun SettingsPage(backdrop: LayerBackdrop) {
-    var enabled by remember { mutableStateOf(setOf("Уведомления")) }
-    SimplePage(backdrop, "Настройки") {
-        listOf("Уведомления", "Конфиденциальность", "Данные и память", "Оформление").forEachIndexed { i, name ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(name, color = TextMain, fontSize = 15.sp)
-                    Text("Параметры Liquidgram", color = TextMuted, fontSize = 11.sp)
-                }
-                GlassToggle(
-                    checked = name in enabled,
-                    onCheckedChange = { checked -> enabled = if (checked) enabled + name else enabled - name },
-                    modifier = Modifier.padding(end = 10.dp)
-                )
+private fun SettingsPage(backdrop: LayerBackdrop, onOpen: (String) -> Unit) {
+    val groups = listOf(
+        "Настройки" to listOf(
+            "Аккаунт" to "Номер телефона, имя пользователя и профиль",
+            "Настройки чатов" to "Темы, фон, анимации и сообщения",
+            "Конфиденциальность" to "Кто может видеть ваши данные",
+            "Уведомления и звуки" to "Звуки, вибрация и исключения",
+            "Данные и память" to "Использование сети и хранилище",
+            "Папки с чатами" to "Организация списка чатов",
+            "Устройства" to "Активные сеансы",
+            "Энергосбережение" to "Автовоспроизведение и эффекты",
+            "Язык" to "Язык интерфейса"
+        ),
+        "Сервисы" to listOf(
+            "Telegram Premium" to "Дополнительные возможности",
+            "Telegram Stars" to "Звёзды и покупки",
+            "Telegram Business" to "Инструменты для бизнеса",
+            "Отправить подарок" to "Подарки пользователям"
+        ),
+        "Помощь" to listOf(
+            "Задать вопрос" to "Поддержка приложения",
+            "Частые вопросы" to "Ответы и инструкции",
+            "Возможности Telegram" to "Что умеет приложение",
+            "Политика конфиденциальности" to "Как обрабатываются данные"
+        )
+    )
+    LazyColumn(Modifier.fillMaxSize().layerBackdrop(backdrop),
+        contentPadding = PaddingValues(bottom = 112.dp)) {
+        item {
+            Text("Настройки", color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+        }
+        groups.forEach { (header, entries) ->
+            item {
+                Text(header.uppercase(), color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 7.dp))
             }
+            items(entries) { entry ->
+                Row(Modifier.fillMaxWidth().clickable { onOpen(entry.first) }
+                    .padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(entry.first, color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(entry.second, color = TextMuted, fontSize = 12.sp)
+                    }
+                    Icon(Icons.Default.ChevronRight, null, tint = TextMuted, modifier = Modifier.size(20.dp))
+                }
+                HorizontalDivider(color = TextMuted.copy(alpha = .13f), thickness = .6.dp,
+                    modifier = Modifier.padding(start = 16.dp))
+            }
+        }
+        item {
+            Text("Liquidgram · демонстрационный интерфейс", color = TextMuted, fontSize = 11.sp,
+                modifier = Modifier.fillMaxWidth().padding(20.dp))
         }
     }
 }
 
+@Composable
+private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: () -> Unit) {
+    var enabled by remember(title) { mutableStateOf(true) }
+    var choice by remember(title) { mutableStateOf("По умолчанию") }
+    Column(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = TextMain) }
+            Text(title, color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Text("Параметры раздела", color = TextMuted, fontSize = 13.sp,
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
+        Row(Modifier.fillMaxWidth().clickable { enabled = !enabled }.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Включено", color = TextMain, fontSize = 15.sp)
+                Text("Локальная настройка интерфейса", color = TextMuted, fontSize = 12.sp)
+            }
+            GlassToggle(checked = enabled, onCheckedChange = { enabled = it })
+        }
+        HorizontalDivider(color = TextMuted.copy(.14f))
+        listOf("По умолчанию", "Включено", "Выключено").forEach { option ->
+            Row(Modifier.fillMaxWidth().clickable { choice = option }.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(option, color = TextMain, modifier = Modifier.weight(1f))
+                if (choice == option) Icon(Icons.Default.Check, null, tint = Accent)
+            }
+        }
+        Text("Изменения пока сохраняются только в демонстрационном интерфейсе.",
+            color = TextMuted, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+    }
+}
 
 @Composable
 private fun GlassToggle(
