@@ -71,6 +71,7 @@ fun LiquidBottomTabs(
     val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
     val accentColor = MaterialTheme.colorScheme.primary
     val containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.42f)
+    val selectedSurfaceColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f)
 
     val tabsBackdrop = rememberLayerBackdrop()
 
@@ -271,7 +272,7 @@ fun LiquidBottomTabs(
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
                             if (isLightTheme) Color.White.copy(0.30f)
-                            else MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
+                            else selectedSurfaceColor,
                             alpha = 1f
                         )
                         drawRect(
