@@ -473,7 +473,7 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
         Box(Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(Color(0xFF111B32), Bg, Color(0xFF171329)))
         )) {
-            LazyColumn(Modifier.fillMaxSize().layerBackdrop(backdrop).imePadding(), reverseLayout = true,
+            LazyColumn(Modifier.fillMaxSize().imePadding(), reverseLayout = true,
                 contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 100.dp, bottom = 94.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(messages.asReversed()) { msg -> MessageBubble(backdrop, msg) }
