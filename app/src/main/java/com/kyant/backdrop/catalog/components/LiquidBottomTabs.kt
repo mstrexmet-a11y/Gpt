@@ -243,24 +243,24 @@ fun LiquidBottomTabs(
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         lens(
-                            10f.dp.toPx() * progress,
-                            14f.dp.toPx() * progress,
+                            (8f + 5f * progress).dp.toPx(),
+                            (12f + 6f * progress).dp.toPx(),
                             chromaticAberration = true
                         )
                     },
                     highlight = {
                         val progress = dampedDragAnimation.pressProgress
-                        Highlight.Default.copy(alpha = progress)
+                        Highlight.Default.copy(alpha = 0.58f + 0.32f * progress)
                     },
                     shadow = {
                         val progress = dampedDragAnimation.pressProgress
-                        Shadow(alpha = progress)
+                        Shadow(alpha = 0.18f + 0.38f * progress)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress
                         InnerShadow(
-                            radius = 8f.dp * progress,
-                            alpha = progress
+                            radius = (5f + 5f * progress).dp,
+                            alpha = 0.22f + 0.38f * progress
                         )
                     },
                     layerBlock = {
@@ -273,11 +273,14 @@ fun LiquidBottomTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
-                            if (isLightTheme) Color.Black.copy(0.1f)
-                            else Color.White.copy(0.1f),
-                            alpha = 1f - progress
+                            if (isLightTheme) Color.White.copy(0.30f)
+                            else Color.White.copy(0.16f),
+                            alpha = 1f
                         )
-                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                        drawRect(
+                            if (isLightTheme) Color.Black else Color.White,
+                            alpha = 0.035f + 0.055f * progress
+                        )
                     }
                 )
                 .height(56f.dp)
