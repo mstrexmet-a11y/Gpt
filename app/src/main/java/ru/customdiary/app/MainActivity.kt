@@ -477,11 +477,28 @@ private fun ProfilePage() = Page("Профиль") {
 }
 private fun Modifier.glassSurface(radius: Dp): Modifier = liquidGlassPanel(radius)
 
+// Используем тот же полноценный Glass.Regular, что и в Custom Diary.
+// Glass.Clear был слишком прозрачным и визуально выглядел плоской заливкой.
 private fun Modifier.liquidGlassPanel(radius: Dp = 24.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return this.glassEffect(Glass.Clear, shape).border(
-        width = 0.9.dp,
-        brush = Brush.linearGradient(listOf(Color.White.copy(alpha = .52f), Accent.copy(alpha = .25f), Color.White.copy(alpha = .12f))),
-        shape = shape
-    )
+    return this
+        .shadow(
+            elevation = 14.dp,
+            shape = shape,
+            clip = false,
+            spotColor = Color.Black.copy(alpha = 0.55f),
+            ambientColor = Color.Black.copy(alpha = 0.32f)
+        )
+        .glassEffect(Glass.Regular, shape)
+        .border(
+            width = 0.9.dp,
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = .52f),
+                    Accent.copy(alpha = .25f),
+                    Color.White.copy(alpha = .12f)
+                )
+            ),
+            shape = shape
+        )
 }
