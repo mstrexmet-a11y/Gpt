@@ -40,6 +40,8 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.catalog.components.LiquidBottomTabs
+import com.kyant.backdrop.catalog.components.LiquidBottomTab
 
 private val Bg = Color(0xFF080B13)
 private val TextMain = Color(0xFFF4F5FC)
@@ -94,22 +96,18 @@ private fun LiquidgramApp() {
             if (activeChat != null) {
                 ConversationScreen(backdrop, activeChat!!, { activeChat = null })
             } else {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    bottomBar = { BottomTabs(backdrop, tab) { tab = it } }
-                ) { padding ->
-                    Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-                        when (tab) {
-                            0 -> ChatsScreen(backdrop, query, { query = it }) { activeChat = it }
-                            1 -> SimplePage(backdrop, "Контакты") {
-                                chats.filter { it.online || it.name in listOf("Мама", "Кирилл", "Олег") }.forEach { c ->
-                                    ContactRow(c) { activeChat = c }
-                                }
+                Box(Modifier.fillMaxSize()) {
+                    when (tab) {
+                        0 -> ChatsScreen(backdrop, query, { query = it }) { activeChat = it }
+                        1 -> SimplePage(backdrop, "Контакты") {
+                            chats.filter { it.online || it.name in listOf("Мама", "Кирилл", "Олег") }.forEach { c ->
+                                ContactRow(c) { activeChat = c }
                             }
-                            2 -> SettingsPage(backdrop)
-                            else -> ProfilePage(backdrop)
                         }
+                        2 -> SettingsPage(backdrop)
+                        else -> ProfilePage(backdrop)
                     }
+                    BottomTabs(backdrop, tab, { tab = it }, Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
@@ -152,7 +150,7 @@ private fun ChatsScreen(backdrop: LayerBackdrop, query: String, onQuery: (String
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize().layerBackdrop(backdrop),
-            contentPadding = PaddingValues(top = 112.dp, bottom = 100.dp)
+            contentPadding = PaddingValues(top = 112.dp, bottom = 132.dp)
         ) { items(visible) { ChatRow(it) { open(it) } } }
 
         GlassPanel(backdrop, Modifier.fillMaxWidth().align(Alignment.TopCenter)
@@ -219,25 +217,43 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BottomTabs(backdrop: LayerBackdrop, selected: Int, select: (Int) -> Unit) {
+private fun BottomTabs(
+    backdrop: LayerBackdrop,
+    selected: Int,
+    select: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val items = listOf(
-        Icons.Default.ChatBubble to "Чаты", Icons.Default.People to "Контакты",
-        Icons.Default.Settings to "Настройки", Icons.Default.Person to "Профиль"
+        Icons.Default.ChatBubble to "Чаты",
+        Icons.Default.People to "Контакты",
+        Icons.Default.Settings to "Настройки",
+        Icons.Default.Person to "Профиль"
     )
-    GlassPanel(backdrop, Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 8.dp)
-        .navigationBarsPadding().height(72.dp), 36.dp, 1.15f) {
-        Row(Modifier.fillMaxSize().padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            items.forEachIndexed { index, item ->
-                val active = selected == index
-                Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(30.dp))
-                    .background(if (active) Color.White.copy(.17f) else Color.Transparent)
-                    .clickable { select(index) },
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(item.first, item.second, tint = if (active) Color.White else TextMuted, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.height(3.dp))
-                    Text(item.second, color = if (active) Color.White else TextMuted, fontSize = 9.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                }
+    LiquidBottomTabs(
+        selectedTabIndex = { selected },
+        onTabSelected = select,
+        backdrop = backdrop,
+        tabsCount = items.size,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .navigationBarsPadding()
+            .padding(bottom = 8.dp)
+    ) {
+        items.forEachIndexed { index, item ->
+            LiquidBottomTab(onClick = { select(index) }) {
+                Icon(
+                    imageVector = item.first,
+                    contentDescription = item.second,
+                    tint = if (selected == index) Color.White else TextMuted,
+                    modifier = Modifier.size(23.dp)
+                )
+                Text(
+                    text = item.second,
+                    color = if (selected == index) Color.White else TextMuted,
+                    fontSize = 10.sp,
+                    fontWeight = if (selected == index) FontWeight.SemiBold else FontWeight.Normal
+                )
             }
         }
     }
