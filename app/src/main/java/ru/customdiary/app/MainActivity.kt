@@ -4,6 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -42,7 +49,6 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
-import com.kyant.backdrop.catalog.components.LiquidToggle
 
 private val Bg = Color(0xFF080B13)
 private val TextMain = Color(0xFFF4F5FC)
@@ -81,6 +87,13 @@ private fun LiquidgramApp() {
     var query by remember { mutableStateOf("") }
     var activeChat by remember { mutableStateOf<Chat?>(null) }
     val backdrop = rememberLayerBackdrop()
+    val ambientTransition = rememberInfiniteTransition(label = "ambient-glass")
+    val ambientAlpha by ambientTransition.animateFloat(
+        initialValue = 0.82f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(7200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "ambient-alpha"
+    )
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Bg, surface = Color(0xFF171C2A), primary = Accent,
@@ -90,9 +103,9 @@ private fun LiquidgramApp() {
             Brush.linearGradient(listOf(Color(0xFF111B32), Bg, Color(0xFF171329)))
         )) {
             Box(Modifier.align(Alignment.TopEnd).offset(110.dp, (-100).dp).size(300.dp)
-                .background(Brush.radialGradient(listOf(Accent.copy(.32f), Color.Transparent)), CircleShape))
+                .background(Brush.radialGradient(listOf(Accent.copy(.32f), Color.Transparent)), CircleShape).graphicsLayer { alpha = ambientAlpha })
             Box(Modifier.align(Alignment.BottomStart).offset((-110).dp, 110.dp).size(320.dp)
-                .background(Brush.radialGradient(listOf(Mint.copy(.2f), Color.Transparent)), CircleShape))
+                .background(Brush.radialGradient(listOf(Mint.copy(.2f), Color.Transparent)), CircleShape).graphicsLayer { alpha = 1.18f - ambientAlpha * .35f })
 
             if (activeChat != null) {
                 ConversationScreen(backdrop, activeChat!!, { activeChat = null })
@@ -129,8 +142,8 @@ private fun GlassPanel(
             shape = { RoundedCornerShape(radius) },
             effects = {
                 vibrancy()
-                blur(14.dp.toPx() * intensity)
-                lens(20.dp.toPx() * intensity, 28.dp.toPx() * intensity, chromaticAberration = true)
+                blur(10.dp.toPx() * intensity)
+                lens(12.dp.toPx() * intensity, 16.dp.toPx() * intensity)
             },
             highlight = { Highlight.Default },
             shadow = { com.kyant.backdrop.shadow.Shadow(radius = 14.dp, color = Color.Black.copy(alpha = .24f)) },
@@ -157,19 +170,19 @@ private fun ChatsScreen(backdrop: LayerBackdrop, query: String, onQuery: (String
         ) { items(visible) { ChatRow(it) { open(it) } } }
 
         GlassPanel(backdrop, Modifier.fillMaxWidth().align(Alignment.TopCenter)
-            .padding(horizontal = 12.dp).statusBarsPadding().padding(top = 6.dp).height(96.dp), 28.dp) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 9.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            .padding(horizontal = 12.dp).statusBarsPadding().padding(top = 6.dp).height(82.dp), 26.dp) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Liquidgram", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                    Text("Liquidgram", color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f))
                     Icon(Icons.Default.Edit, "Новое сообщение", tint = TextMain)
                 }
-                Row(Modifier.fillMaxWidth().height(38.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                Row(Modifier.fillMaxWidth().height(34.dp)
+                     .clip(RoundedCornerShape(17.dp))
                     .background(Color.White.copy(.075f))
-                    .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, null, tint = TextMuted, modifier = Modifier.size(19.dp))
+                    .padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Search, null, tint = TextMuted, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(9.dp))
                     Box(Modifier.weight(1f)) {
                         if (query.isEmpty()) Text("Поиск", color = TextMuted)
@@ -196,7 +209,8 @@ private fun Avatar(chat: Chat, size: Dp = 52.dp) {
 
 @Composable
 private fun ChatRow(chat: Chat, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 13.dp, end = 15.dp, top = 8.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(.022f))
+        .clickable(onClick = onClick).padding(start = 13.dp, end = 15.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Avatar(chat)
         Spacer(Modifier.width(12.dp))
@@ -232,8 +246,10 @@ private fun BottomTabs(
         Icons.Default.Settings to "Настройки",
         Icons.Default.Person to "Профиль"
     )
+    val selectedValue by rememberUpdatedState(selected)
+    val selectedIndex = remember { { selectedValue } }
     LiquidBottomTabs(
-        selectedTabIndex = { selected },
+        selectedTabIndex = selectedIndex,
         onTabSelected = select,
         backdrop = backdrop,
         tabsCount = items.size,
@@ -318,7 +334,10 @@ private fun MessageBubble(message: Message) {
     Box(Modifier.fillMaxWidth(), contentAlignment = if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(
             18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp
-        )).background(if (message.mine) Color(0xFF5B4FC4) else Color(0xFF1D2536))
+        )).background(if (message.mine) Accent.copy(alpha = .42f) else Color.White.copy(alpha = .075f))
+            .border(.7.dp, Color.White.copy(.12f), RoundedCornerShape(
+                18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp
+            ))
             .padding(horizontal = 12.dp, vertical = 7.dp), horizontalAlignment = Alignment.End) {
             Text(message.text, color = TextMain, fontSize = 14.sp)
             Text(message.time, color = Color.White.copy(.58f), fontSize = 10.sp)
@@ -361,14 +380,59 @@ private fun SettingsPage(backdrop: LayerBackdrop) {
                     Text(name, color = TextMain, fontSize = 15.sp)
                     Text("Параметры Liquidgram", color = TextMuted, fontSize = 11.sp)
                 }
-                LiquidToggle(
-                    selected = { name in enabled },
-                    onSelect = { checked -> enabled = if (checked) enabled + name else enabled - name },
-                    backdrop = backdrop,
+                GlassToggle(
+                    checked = name in enabled,
+                    onCheckedChange = { checked -> enabled = if (checked) enabled + name else enabled - name },
                     modifier = Modifier.padding(end = 10.dp)
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun GlassToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.78f,
+            stiffness = 520f
+        ),
+        label = "glass-toggle"
+    )
+    Box(
+        modifier = modifier
+            .size(width = 50.dp, height = 30.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.10f + progress * 0.08f))
+            .border(1.dp, Color.White.copy(alpha = 0.16f + progress * 0.08f), RoundedCornerShape(50))
+            .clickable { onCheckedChange(!checked) }
+            .padding(3.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(0.5f)
+                .graphicsLayer {
+                    translationX = (size.width - 6.dp.toPx() - this.size.width) * progress
+                }
+                .clip(CircleShape)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.98f),
+                            if (checked) Color(0xFFD8D2FF) else Color(0xFFE0E2EA)
+                        )
+                    )
+                )
+                .shadow(3.dp, CircleShape)
+        )
     }
 }
 
