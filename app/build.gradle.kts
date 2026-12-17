@@ -33,9 +33,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("dev.shayxo.liquidglass:liquidglass:1.0.0")
     implementation("io.github.kyant0:backdrop:2.0.1")
     implementation("io.github.kyant0:shapes:1.2.1")
-    implementation("com.github.angelomarzocchi:compose-glass:2.2.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
