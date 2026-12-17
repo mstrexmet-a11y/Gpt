@@ -513,13 +513,14 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
 
 @Composable
 private fun MessageBubble(backdrop: LayerBackdrop, message: Message) {
+    val accentColor = Accent
     Box(Modifier.fillMaxWidth(), contentAlignment = if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(Modifier.widthIn(max = 290.dp).drawBackdrop(
             backdrop = backdrop,
             shape = { RoundedCornerShape(18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp) },
             effects = { vibrancy(); blur(7.dp.toPx()); lens(9.dp.toPx(), 12.dp.toPx()) },
             highlight = { Highlight.Default.copy(alpha = .55f) },
-            onDrawSurface = { drawRect(if (message.mine) Accent.copy(alpha = .28f) else Color.White.copy(alpha = .09f)) }
+            onDrawSurface = { drawRect(if (message.mine) accentColor.copy(alpha = .28f) else Color.White.copy(alpha = .09f)) }
         )
             .border(.7.dp, Color.White.copy(.12f), RoundedCornerShape(
                 18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp
