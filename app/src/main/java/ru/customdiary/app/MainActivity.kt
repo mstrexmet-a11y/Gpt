@@ -13,6 +13,11 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -430,53 +435,124 @@ private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (In
         Triple("Настройки", Icons.Default.Settings, 2),
         Triple("Профиль", Icons.Default.Person, 3)
     )
+
     GlassSurface(
         backdrop = backdrop,
-        material = GlassMaterial.liquid(true, finish = 0.28f).copy(
+        material = GlassMaterial.liquid(true, finish = 0.72f).copy(
             hairline = 1f,
-            farHairline = .75f,
-            hairlineWidth = 1.15.dp,
-            hairlineFocus = 2.5f,
-            rimGlow = .28f,
-            shadow = .48f,
-            tintAmount = .32f
+            farHairline = 0.92f,
+            hairlineWidth = 1.35.dp,
+            hairlineFocus = 3.2f,
+            rimGlow = 0.52f,
+            shadow = 0.62f,
+            tintAmount = 0.46f
         ),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(72.dp).glassLampFollowsFinger(lamp),
-        cornerRadius = 36.dp,
+        modifier = Modifier.fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .height(76.dp)
+            .glassLampFollowsFinger(lamp),
+        cornerRadius = 38.dp,
         lamp = lamp,
         dark = true,
-        lampInk = Color.White,
+        lampInk = Color.White
     ) {
-        Row(
-            Modifier.fillMaxSize().padding(5.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEachIndexed { index, item ->
-                val (label, icon, _) = item
-                val isSelected = selected == index
-                Column(
-                    Modifier.weight(1f).fillMaxHeight()
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(if (isSelected) Accent.copy(alpha = 0.24f) else Color.Transparent)
-                        .border(
-                            width = if (isSelected) 0.8.dp else 0.dp,
-                            color = if (isSelected) Color.White.copy(alpha = 0.30f) else Color.Transparent,
-                            shape = RoundedCornerShape(28.dp)
+        Box(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { index, item ->
+                    val (label, icon, _) = item
+                    val isSelected = selected == index
+                    val interaction = remember { MutableInteractionSource() }
+                    val isPressed by interaction.collectIsPressedAsState()
+                    val scale by animateFloatAsState(
+                        targetValue = if (isPressed) 0.90f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = 0.58f,
+                            stiffness = 520f
+                        ),
+                        label = "tabPressScale"
+                    )
+                    val selectedGlow by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.82f,
+                            stiffness = 360f
+                        ),
+                        label = "tabSelectedGlow"
+                    )
+
+                    Column(
+                        Modifier.weight(1f)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                            }
+                            .clip(RoundedCornerShape(30.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.24f * selectedGlow + if (isPressed) 0.18f else 0f),
+                                        Accent.copy(alpha = 0.22f * selectedGlow + if (isPressed) 0.10f else 0f),
+                                        Color.White.copy(alpha = 0.035f * selectedGlow)
+                                    )
+                                )
+                            )
+                            .border(
+                                width = (0.9f * selectedGlow + if (isPressed) 0.8f else 0f).dp,
+                                brush = Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.58f * selectedGlow + if (isPressed) 0.35f else 0f),
+                                        Color.White.copy(alpha = 0.08f * selectedGlow)
+                                    )
+                                ),
+                                shape = RoundedCornerShape(30.dp)
+                            )
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null
+                            ) { onSelect(index) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = label,
+                            tint = if (isSelected || isPressed) Color.White else MutedText,
+                            modifier = Modifier.size(22.dp)
                         )
-                        .clickable { onSelect(index) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(icon, contentDescription = label,
-                        tint = if (isSelected) Color.White else MutedText,
-                        modifier = Modifier.size(21.dp))
-                    Spacer(Modifier.height(3.dp))
-                    Text(label, color = if (isSelected) Color.White else MutedText,
-                        fontSize = 9.sp, maxLines = 1)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            label,
+                            color = if (isSelected || isPressed) Color.White else MutedText,
+                            fontSize = 9.sp,
+                            maxLines = 1,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
                 }
             }
+
+            // Тонкий верхний блик, как отражение света на стеклянной кромке.
+            Box(
+                Modifier.align(Alignment.TopCenter)
+                    .padding(horizontal = 34.dp)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.68f),
+                                Color.White.copy(alpha = 0.24f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
         }
     }
 }
