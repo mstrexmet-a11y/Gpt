@@ -33,6 +33,7 @@ import io.github.angelomarzocchi.glass.GlassBackdrop
 import io.github.angelomarzocchi.glass.GlassMaterial
 import io.github.angelomarzocchi.glass.GlassSurface
 import io.github.angelomarzocchi.glass.glassLampFollowsFinger
+import io.github.angelomarzocchi.glass.glassBackdrop
 import io.github.angelomarzocchi.glass.prepareGlass
 import io.github.angelomarzocchi.glass.rememberGlassBackdrop
 import io.github.angelomarzocchi.glass.rememberGlassLamp
