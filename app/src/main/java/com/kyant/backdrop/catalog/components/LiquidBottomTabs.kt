@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -132,8 +133,9 @@ fun LiquidBottomTabs(
                 }
             )
         }
+        val latestSelectedTabIndex by rememberUpdatedState(selectedTabIndex)
         LaunchedEffect(Unit) {
-            snapshotFlow { selectedTabIndex() }
+            snapshotFlow { latestSelectedTabIndex() }
                 .collectLatest { index ->
                     if (index != currentIndex) {
                         currentIndex = index
