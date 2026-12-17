@@ -533,22 +533,25 @@ private fun MessageBubble(backdrop: LayerBackdrop, message: Message) {
 
 @Composable
 private fun SimplePage(backdrop: LayerBackdrop, title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            title,
-            color = TextMain,
-            fontSize = 23.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp)
-        )
+    Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            Modifier.fillMaxSize().layerBackdrop(backdrop)
+                .padding(start = 16.dp, end = 16.dp, top = 88.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             content = content
         )
+        GlassPanel(
+            backdrop,
+            Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                .padding(horizontal = 8.dp).statusBarsPadding().padding(top = 5.dp)
+                .height(58.dp),
+            22.dp,
+            .92f
+        ) {
+            Box(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                Text(title, color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
