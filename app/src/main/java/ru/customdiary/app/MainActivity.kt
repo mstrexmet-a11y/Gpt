@@ -261,7 +261,7 @@ private fun ChatsScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().layerBackdrop(backdrop),
             contentPadding = PaddingValues(top = if (searchExpanded) 132.dp else 88.dp, bottom = 132.dp)
         ) {
             items(visible) { ChatRow(it) { open(it) } }
@@ -390,8 +390,7 @@ private fun Avatar(chat: Chat, size: Dp = 52.dp) {
 
 @Composable
 private fun ChatRow(chat: Chat, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White.copy(.022f))
-        .clickable(onClick = onClick).padding(start = 13.dp, end = 15.dp, top = 8.dp),
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 12.dp, end = 16.dp, top = 7.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Avatar(chat)
         Spacer(Modifier.width(12.dp))
@@ -409,7 +408,7 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(9.dp))
-            HorizontalDivider(color = Color.White.copy(.07f))
+            HorizontalDivider(color = TextMuted.copy(alpha = .16f), thickness = .6.dp)
         }
     }
 }
@@ -474,7 +473,7 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
             LazyColumn(Modifier.fillMaxSize().imePadding(), reverseLayout = true,
                 contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 100.dp, bottom = 94.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(messages.asReversed()) { msg -> MessageBubble(msg) }
+                items(messages.asReversed()) { msg -> MessageBubble(backdrop, msg) }
             }
         }
         GlassPanel(backdrop, Modifier.align(Alignment.TopCenter).fillMaxWidth()
@@ -510,11 +509,15 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
 }
 
 @Composable
-private fun MessageBubble(message: Message) {
+private fun MessageBubble(backdrop: LayerBackdrop, message: Message) {
     Box(Modifier.fillMaxWidth(), contentAlignment = if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
-        Column(Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(
-            18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp
-        )).background(if (message.mine) Accent.copy(alpha = .42f) else Color.White.copy(alpha = .075f))
+        Column(Modifier.widthIn(max = 290.dp).drawBackdrop(
+            backdrop = backdrop,
+            shape = { RoundedCornerShape(18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp) },
+            effects = { vibrancy(); blur(7.dp.toPx()); lens(9.dp.toPx(), 12.dp.toPx()) },
+            highlight = { Highlight.Default.copy(alpha = .55f) },
+            onDrawSurface = { drawRect(if (message.mine) Accent.copy(alpha = .28f) else Color.White.copy(alpha = .09f)) }
+        )
             .border(.7.dp, Color.White.copy(.12f), RoundedCornerShape(
                 18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp
             ))
