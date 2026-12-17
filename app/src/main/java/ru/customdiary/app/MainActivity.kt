@@ -4,6 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -37,6 +44,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -52,6 +61,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
+import com.kyant.backdrop.catalog.components.LiquidToggle
 import com.kyant.shapes.Capsule
 
 private val Bg: Color
@@ -102,6 +112,19 @@ private fun LiquidgramApp() {
     var createGroupDialog by remember { mutableStateOf(false) }
     var proxyDialog by remember { mutableStateOf(false) }
     var settingsDetail by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val preferences = remember {
+        context.getSharedPreferences("liquidgram_settings", android.content.Context.MODE_PRIVATE)
+    }
+    var animationsEnabled by remember {
+        mutableStateOf(preferences.getBoolean("animations_enabled", true))
+    }
+    val screenKey = when {
+        activeChat != null -> "chat:${activeChat!!.name}"
+        extraPage != null -> "extra:$extraPage"
+        tab == 2 && settingsDetail != null -> "settings:$settingsDetail"
+        else -> "tab:$tab"
+    }
     val backdrop = rememberLayerBackdrop()
     val navBackdrop = rememberLayerBackdrop()
     val ambientTransition = rememberInfiniteTransition(label = "ambient-glass")
@@ -151,16 +174,41 @@ private fun LiquidgramApp() {
                     .graphicsLayer { alpha = 1.16f - ambientAlpha * .18f })
             }
 
-            Box(Modifier.fillMaxSize()) {
-                if (activeChat != null) {
-                    ConversationScreen(backdrop, activeChat!!, { activeChat = null })
-                } else if (extraPage != null) {
-                    SimplePage(backdrop, extraPage!!) { }
-                } else if (tab == 2 && settingsDetail != null) {
-                    SettingsDetailPage(backdrop, settingsDetail!!) { settingsDetail = null }
-                } else {
-                    when (tab) {
-                        0 -> ChatsScreen(
+            AnimatedContent(
+                targetState = screenKey,
+                transitionSpec = {
+                    if (animationsEnabled) {
+                        fadeIn(tween(260, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(tween(180, easing = FastOutSlowInEasing))
+                    } else {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    }
+                },
+                label = "liquidgram-screen-transition"
+            ) { screen ->
+                Box(Modifier.fillMaxSize()) {
+                    when {
+                        screen.startsWith("chat:") -> {
+                            val chatName = screen.removePrefix("chat:")
+                            val chat = chats.firstOrNull { it.name == chatName }
+                            if (chat != null) ConversationScreen(backdrop, chat) { activeChat = null }
+                        }
+                        screen.startsWith("extra:") -> {
+                            SimplePage(backdrop, screen.removePrefix("extra:")) { }
+                        }
+                        screen.startsWith("settings:") -> {
+                            SettingsDetailPage(
+                                backdrop = backdrop,
+                                title = screen.removePrefix("settings:"),
+                                animationsEnabled = animationsEnabled,
+                                onAnimationsEnabledChange = { enabled ->
+                                    animationsEnabled = enabled
+                                    preferences.edit().putBoolean("animations_enabled", enabled).apply()
+                                },
+                                onBack = { settingsDetail = null }
+                            )
+                        }
+                        screen == "tab:0" -> ChatsScreen(
                             backdrop = backdrop,
                             query = query,
                             onQuery = { query = it },
@@ -178,12 +226,12 @@ private fun LiquidgramApp() {
                             },
                             open = { activeChat = it }
                         )
-                        1 -> SimplePage(backdrop, "Контакты") {
+                        screen == "tab:1" -> SimplePage(backdrop, "Контакты") {
                             chats.filter { it.online || it.name in listOf("Мама", "Кирилл", "Олег") }.forEach { c ->
                                 ContactRow(c) { activeChat = c }
                             }
                         }
-                        2 -> SettingsPage(backdrop, onOpen = { settingsDetail = it })
+                        screen == "tab:2" -> SettingsPage(backdrop, onOpen = { settingsDetail = it })
                         else -> ProfilePage(backdrop)
                     }
                 }
@@ -226,7 +274,9 @@ private fun GlassPanel(
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
-        modifier.drawBackdrop(
+        modifier.animateContentSize(
+            animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f)
+        ).drawBackdrop(
             backdrop = backdrop,
             shape = { RoundedCornerShape(radius) },
             effects = {
@@ -513,21 +563,19 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
 
 @Composable
 private fun MessageBubble(backdrop: LayerBackdrop, message: Message) {
-    val accentColor = Accent
     Box(Modifier.fillMaxWidth(), contentAlignment = if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(Modifier.widthIn(max = 290.dp).drawBackdrop(
             backdrop = backdrop,
             shape = { RoundedCornerShape(18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp) },
             effects = { vibrancy(); blur(7.dp.toPx()); lens(9.dp.toPx(), 12.dp.toPx()) },
-            highlight = { Highlight.Default.copy(alpha = .55f) },
-            onDrawSurface = { drawRect(if (message.mine) accentColor.copy(alpha = .28f) else Color.White.copy(alpha = .09f)) }
+            highlight = { Highlight.Default.copy(alpha = .55f) }
         )
             .border(.7.dp, Color.White.copy(.12f), RoundedCornerShape(
                 18.dp, 18.dp, if (message.mine) 4.dp else 18.dp, if (message.mine) 18.dp else 4.dp
             ))
             .padding(horizontal = 12.dp, vertical = 7.dp), horizontalAlignment = Alignment.End) {
             Text(message.text, color = TextMain, fontSize = 14.sp)
-            Text(message.time, color = Color.White.copy(.58f), fontSize = 10.sp)
+            Text(message.time, color = TextMuted, fontSize = 10.sp)
         }
     }
 }
@@ -566,6 +614,29 @@ private fun ContactRow(chat: Chat, open: () -> Unit) {
             Text(if (chat.online) "в сети" else "был(а) недавно", color = TextMuted, fontSize = 11.sp)
         }
     }
+}
+
+@Composable
+private fun settingIcon(title: String): ImageVector = when (title) {
+    "Аккаунт" -> Icons.Default.Person
+    "Добавить аккаунт" -> Icons.Default.PersonAdd
+    "Настройки чатов", "Анимации", "Размер текста", "Фон чатов" -> Icons.Default.ChatBubble
+    "Конфиденциальность", "Двухэтапная аутентификация", "Код-пароль" -> Icons.Default.Lock
+    "Уведомления и звуки", "Личные чаты", "Группы", "Каналы", "Звуки приложения" -> Icons.Default.Notifications
+    "Данные и память", "Использование сети", "Использование памяти" -> Icons.Default.Storage
+    "Папки с чатами", "Создать папку" -> Icons.Default.Folder
+    "Устройства", "Текущая сессия" -> Icons.Default.Devices
+    "Энергосбережение", "Снижать частоту обновления" -> Icons.Default.BatteryChargingFull
+    "Язык" -> Icons.Default.Language
+    "Кошелёк", "Баланс", "Пополнить кошелёк" -> Icons.Default.AccountBalanceWallet
+    "Telegram Premium", "Преимущества Premium", "Telegram Stars" -> Icons.Default.Star
+    "Telegram Business" -> Icons.Default.Business
+    "Отправить подарок", "Подарки", "Мои подарки" -> Icons.Default.CardGiftcard
+    "Задать вопрос", "Написать в поддержку" -> Icons.Default.Help
+    "Частые вопросы" -> Icons.Default.Quiz
+    "Возможности Telegram", "Боты", "Стикеры" -> Icons.Default.Apps
+    "Политика конфиденциальности" -> Icons.Default.Security
+    else -> Icons.Default.Tune
 }
 
 @Composable
@@ -608,8 +679,16 @@ private fun SettingsPage(backdrop: LayerBackdrop, onOpen: (String) -> Unit) {
                     modifier = Modifier.padding(start = 16.dp, top = 18.dp, bottom = 7.dp))
             }
             items(entries) { entry ->
-                Row(Modifier.fillMaxWidth().clickable { onOpen(entry.first) }
+                Row(Modifier.fillMaxWidth().animateContentSize().clickable { onOpen(entry.first) }
                     .padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
+                            .background(Accent.copy(alpha = .14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(settingIcon(entry.first), null, tint = Accent, modifier = Modifier.size(20.dp))
+                    }
+                    Spacer(Modifier.width(13.dp))
                     Column(Modifier.weight(1f)) {
                         Text(entry.first, color = TextMain, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Text(entry.second, color = TextMuted, fontSize = 12.sp)
@@ -641,7 +720,13 @@ private fun SettingsPage(backdrop: LayerBackdrop, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: () -> Unit) {
+private fun SettingsDetailPage(
+    backdrop: LayerBackdrop,
+    title: String,
+    animationsEnabled: Boolean,
+    onAnimationsEnabledChange: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
     BackHandler(onBack = onBack)
     val options = when (title) {
         "Аккаунт" -> listOf("Изменить номер телефона", "Имя пользователя", "О себе", "Двухэтапная аутентификация", "Код-пароль")
@@ -664,6 +749,10 @@ private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: (
         "Возможности Telegram" -> listOf("Истории", "Группы и каналы", "Боты", "Стикеры")
         else -> listOf("Открыть документ", "Подробнее")
     }
+    val context = LocalContext.current
+    val preferences = remember(title) {
+        context.getSharedPreferences("liquidgram_settings", android.content.Context.MODE_PRIVATE)
+    }
     val toggles = remember(title) { mutableStateMapOf<String, Boolean>() }
     var selected by remember(title) { mutableStateOf(options.firstOrNull().orEmpty()) }
     Box(Modifier.fillMaxSize()) {
@@ -672,14 +761,31 @@ private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: (
             contentPadding = PaddingValues(top = 88.dp, bottom = 110.dp)
         ) {
             items(options) { option ->
-                val toggleable = title in listOf("Настройки чатов", "Конфиденциальность", "Уведомления и звуки", "Данные и память", "Энергосбережение")
+                val toggleable = when (title) {
+                    "Настройки чатов" -> option in listOf("Анимации", "Автовоспроизведение GIF")
+                    "Конфиденциальность" -> true
+                    "Уведомления и звуки" -> true
+                    "Данные и память" -> option.startsWith("Автозагрузка") || option == "Сохранять в галерею"
+                    "Энергосбережение" -> true
+                    else -> false
+                }
+                val motionOption = option in listOf("Анимации", "Анимации интерфейса")
+                val defaultChecked = if (motionOption) animationsEnabled else option == "Эффекты Liquid Glass"
+                val checked = toggles[option] ?: preferences.getBoolean("$title::$option", defaultChecked)
                 Row(
-                    Modifier.fillMaxWidth().clickable {
-                        selected = option
-                        if (toggleable) toggles[option] = !(toggles[option] ?: false)
-                    }.padding(horizontal = 16.dp, vertical = 13.dp),
+                    Modifier.fillMaxWidth().animateContentSize()
+                        .clickable(enabled = !toggleable) { selected = option }
+                        .padding(horizontal = 16.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(11.dp))
+                            .background(Accent.copy(alpha = .12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(settingIcon(option), null, tint = Accent, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(option, color = TextMain, fontSize = 15.sp)
                         if (selected == option && title == "Устройства") {
@@ -687,9 +793,15 @@ private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: (
                         }
                     }
                     if (toggleable) {
-                        GlassToggle(
-                            checked = toggles[option] ?: (option == "Анимации интерфейса"),
-                            onCheckedChange = { toggles[option] = it }
+                        LiquidToggle(
+                            selected = { checked },
+                            onSelect = { enabled ->
+                                toggles[option] = enabled
+                                preferences.edit().putBoolean("$title::$option", enabled).apply()
+                                if (motionOption) onAnimationsEnabledChange(enabled)
+                            },
+                            backdrop = backdrop,
+                            modifier = Modifier.size(width = 64.dp, height = 28.dp)
                         )
                     } else if (selected == option) {
                         Icon(Icons.Default.Check, null, tint = Accent, modifier = Modifier.size(19.dp))
@@ -721,51 +833,6 @@ private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: (
                 Text(title, color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-    }
-}
-
-@Composable
-private fun GlassToggle(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val progress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = 0.78f,
-            stiffness = 520f
-        ),
-        label = "glass-toggle"
-    )
-    Box(
-        modifier = modifier
-            .size(width = 50.dp, height = 30.dp)
-            .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.10f + progress * 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.16f + progress * 0.08f), RoundedCornerShape(50))
-            .clickable { onCheckedChange(!checked) }
-            .padding(3.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(
-            Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(0.5f)
-                .graphicsLayer {
-                    translationX = 22.dp.toPx() * progress
-                }
-                .clip(CircleShape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.98f),
-                            if (checked) Color(0xFFD8D2FF) else Color(0xFFE0E2EA)
-                        )
-                    )
-                )
-                .shadow(3.dp, CircleShape)
-        )
     }
 }
 
