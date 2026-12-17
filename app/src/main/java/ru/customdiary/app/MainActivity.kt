@@ -100,6 +100,7 @@ private fun LiquidgramApp() {
     var createGroupDialog by remember { mutableStateOf(false) }
     var proxyDialog by remember { mutableStateOf(false) }
     val backdrop = rememberLayerBackdrop()
+    val navBackdrop = rememberLayerBackdrop()
     val ambientTransition = rememberInfiniteTransition(label = "ambient-glass")
     val ambientAlpha by ambientTransition.animateFloat(
         initialValue = 0.88f,
@@ -137,55 +138,54 @@ private fun LiquidgramApp() {
                 else listOf(Color(0xFF111B32), Bg, Color(0xFF171329))
             )
         )) {
-            // Keep one Backdrop source attached while pages change. Previously it moved
-            // between LazyColumn/Column instances during tab navigation.
-            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.align(Alignment.TopEnd).offset(110.dp, (-100).dp).size(300.dp)
-                        .background(Brush.radialGradient(listOf(Accent.copy(if (dayMode) .16f else .32f), Color.Transparent)), CircleShape)
-                        .graphicsLayer { alpha = ambientAlpha })
-                    Box(Modifier.align(Alignment.BottomStart).offset((-110).dp, 110.dp).size(320.dp)
-                        .background(Brush.radialGradient(listOf(Mint.copy(if (dayMode) .10f else .2f), Color.Transparent)), CircleShape)
-                        .graphicsLayer { alpha = 1.16f - ambientAlpha * .18f })
+            // Dedicated backdrop source for the tab bar stays mounted across navigation.
+            Box(Modifier.fillMaxSize().layerBackdrop(navBackdrop)) {
+                Box(Modifier.align(Alignment.TopEnd).offset(110.dp, (-100).dp).size(300.dp)
+                    .background(Brush.radialGradient(listOf(Accent.copy(if (dayMode) .16f else .32f), Color.Transparent)), CircleShape)
+                    .graphicsLayer { alpha = ambientAlpha })
+                Box(Modifier.align(Alignment.BottomStart).offset((-110).dp, 110.dp).size(320.dp)
+                    .background(Brush.radialGradient(listOf(Mint.copy(if (dayMode) .10f else .2f), Color.Transparent)), CircleShape)
+                    .graphicsLayer { alpha = 1.16f - ambientAlpha * .18f })
+            }
 
-                    if (activeChat != null) {
-                        ConversationScreen(backdrop, activeChat!!, { activeChat = null })
-                    } else if (extraPage != null) {
-                        SimplePage(backdrop, extraPage!!) { }
-                    } else {
-                        when (tab) {
-                            0 -> ChatsScreen(
-                                backdrop = backdrop,
-                                query = query,
-                                onQuery = { query = it },
-                                searchExpanded = searchExpanded,
-                                onSearchExpanded = { searchExpanded = it; if (!it) query = "" },
-                                onMenuAction = { action ->
-                                    when (action) {
-                                        "Дневной режим" -> dayMode = !dayMode
-                                        "Контакты" -> { tab = 1; searchExpanded = false }
-                                        "Звонки" -> extraPage = "Звонки"
-                                        "Создать группу" -> createGroupDialog = true
-                                        "Избранное" -> activeChat = chats.first()
-                                        "Прокси" -> proxyDialog = true
-                                    }
-                                },
-                                open = { activeChat = it }
-                            )
-                            1 -> SimplePage(backdrop, "Контакты") {
-                                chats.filter { it.online || it.name in listOf("Мама", "Кирилл", "Олег") }.forEach { c ->
-                                    ContactRow(c) { activeChat = c }
+            Box(Modifier.fillMaxSize()) {
+                if (activeChat != null) {
+                    ConversationScreen(backdrop, activeChat!!, { activeChat = null })
+                } else if (extraPage != null) {
+                    SimplePage(backdrop, extraPage!!) { }
+                } else {
+                    when (tab) {
+                        0 -> ChatsScreen(
+                            backdrop = backdrop,
+                            query = query,
+                            onQuery = { query = it },
+                            searchExpanded = searchExpanded,
+                            onSearchExpanded = { searchExpanded = it; if (!it) query = "" },
+                            onMenuAction = { action ->
+                                when (action) {
+                                    "Дневной режим" -> dayMode = !dayMode
+                                    "Контакты" -> { tab = 1; searchExpanded = false }
+                                    "Звонки" -> extraPage = "Звонки"
+                                    "Создать группу" -> createGroupDialog = true
+                                    "Избранное" -> activeChat = chats.first()
+                                    "Прокси" -> proxyDialog = true
                                 }
+                            },
+                            open = { activeChat = it }
+                        )
+                        1 -> SimplePage(backdrop, "Контакты") {
+                            chats.filter { it.online || it.name in listOf("Мама", "Кирилл", "Олег") }.forEach { c ->
+                                ContactRow(c) { activeChat = c }
                             }
-                            2 -> SettingsPage(backdrop)
-                            else -> ProfilePage(backdrop)
                         }
+                        2 -> SettingsPage(backdrop)
+                        else -> ProfilePage(backdrop)
                     }
                 }
             }
 
             if (activeChat == null) {
-                BottomTabs(backdrop, tab, { tab = it; extraPage = null; searchExpanded = false }, Modifier.align(Alignment.BottomCenter))
+                BottomTabs(navBackdrop, tab, { tab = it; extraPage = null; searchExpanded = false }, Modifier.align(Alignment.BottomCenter))
             }
 
             if (createGroupDialog) {
@@ -259,7 +259,7 @@ private fun ChatsScreen(
     var menuExpanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().layerBackdrop(backdrop),
             contentPadding = PaddingValues(top = if (searchExpanded) 132.dp else 88.dp, bottom = 132.dp)
         ) {
             items(visible) { ChatRow(it) { open(it) } }
@@ -506,7 +506,7 @@ private fun ConversationScreen(backdrop: LayerBackdrop, chat: Chat, back: () -> 
     ) }
     BackHandler(onBack = back)
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(
+        Box(Modifier.fillMaxSize().layerBackdrop(backdrop).background(
             Brush.linearGradient(listOf(Color(0xFF111B32), Bg, Color(0xFF171329)))
         )) {
             LazyColumn(Modifier.fillMaxSize().imePadding(), reverseLayout = true,
@@ -565,7 +565,7 @@ private fun MessageBubble(message: Message) {
 
 @Composable
 private fun SimplePage(backdrop: LayerBackdrop, title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().padding(14.dp),
+    Column(Modifier.fillMaxSize().layerBackdrop(backdrop).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, color = TextMain, fontSize = 23.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(8.dp))
