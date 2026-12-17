@@ -13,16 +13,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,23 +26,13 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import com.wexpa.liquidglass.Glass
-import com.wexpa.liquidglass.LiquidGlassTheme
-import com.wexpa.liquidglass.glassEffect
-import io.github.angelomarzocchi.glass.GlassBackdrop
-import io.github.angelomarzocchi.glass.GlassMaterial
-import io.github.angelomarzocchi.glass.GlassSurface
-import io.github.angelomarzocchi.glass.glassLampFollowsFinger
-import io.github.angelomarzocchi.glass.glassBackdrop
-import io.github.angelomarzocchi.glass.prepareGlass
-import io.github.angelomarzocchi.glass.rememberGlassBackdrop
-import io.github.angelomarzocchi.glass.rememberGlassLamp
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -66,9 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 private val Background = Color(0xFF080B13)
 private val PrimaryText = Color(0xFFF4F5FC)
@@ -80,7 +57,6 @@ private val GlassFill = Color(0x22FFFFFF)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch(Dispatchers.Default) { prepareGlass() }
         setContent { LiquidgramApp() }
     }
 }
@@ -116,8 +92,6 @@ private fun LiquidgramApp() {
     var search by remember { mutableStateOf("") }
     var selectedChat by remember { mutableStateOf<ChatPreview?>(null) }
 
-    LiquidGlassTheme(dark = true, background = Background, renderScale = 1f) {
-    val glassBackdrop = rememberGlassBackdrop()
     val backdrop = rememberLayerBackdrop()
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background,
@@ -143,31 +117,30 @@ private fun LiquidgramApp() {
             )
 
             if (selectedChat != null) {
-                ConversationScreen(glassBackdrop = glassBackdrop, backdrop = backdrop, chat = selectedChat!!, onBack = { selectedChat = null })
+                ConversationScreen(backdrop = backdrop, chat = selectedChat!!, onBack = { selectedChat = null })
             } else {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
-                        GlassBottomBar(backdrop = glassBackdrop, selected = selectedTab, onSelect = { selectedTab = it })
+                        GlassBottomBar(backdrop = backdrop, selected = selectedTab, onSelect = { selectedTab = it })
                     },
                 ) { padding ->
                     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         when (selectedTab) {
-                            0 -> ChatsScreen(glassBackdrop, backdrop, search, { search = it }, { selectedChat = it })
-                            1 -> ContactsPage(glassBackdrop, backdrop) { selectedChat = it }
-                            2 -> SettingsPage(glassBackdrop, backdrop)
-                            else -> ProfilePage(glassBackdrop, backdrop)
+                            0 -> ChatsScreen(backdrop, search, { search = it }, { selectedChat = it })
+                            1 -> ContactsPage(backdrop) { selectedChat = it }
+                            2 -> SettingsPage(backdrop)
+                            else -> ProfilePage(backdrop)
                         }
                     }
                 }
             }
         }
     }
-    }
 }
 
 @Composable
-private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
+private fun ChatsScreen(backdrop: LayerBackdrop, search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
     val chats = previewChats.filter {
         it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true)
     }
@@ -176,30 +149,17 @@ private fun ChatsScreen(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, s
             Modifier.fillMaxSize()
                 .background(Brush.linearGradient(listOf(Color(0xFF10182A), Color(0xFF090D18), Color(0xFF171329))))
                 .layerBackdrop(backdrop)
-                .glassBackdrop(glassBackdrop),
+                ,
             contentPadding = PaddingValues(top = 112.dp, bottom = 110.dp)
         ) {
             items(chats) { chat -> ChatRow(chat) { onOpenChat(chat) } }
         }
-        val headerLamp = rememberGlassLamp()
-        GlassSurface(
+                GlassSurface(
             backdrop = glassBackdrop,
-            material = GlassMaterial.liquid(true, finish = 0.34f).copy(
-                hairline = 0.95f,
-                farHairline = 0.72f,
-                hairlineWidth = 1.1.dp,
-                hairlineFocus = 2.4f,
-                rimGlow = 0.24f,
-                shadow = 0.42f,
-                tintAmount = 0.34f
-            ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                 .statusBarsPadding().padding(top = 6.dp).height(90.dp)
-                .glassLampFollowsFinger(headerLamp),
+                ,
             cornerRadius = 28.dp,
-            lamp = headerLamp,
-            dark = true,
-            lampInk = Color.White
         ) {
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 8.dp),
@@ -290,7 +250,6 @@ private data class Msg(val text: String, val time: String, val mine: Boolean)
 
 @Composable
 private fun ConversationScreen(
-    glassBackdrop: GlassBackdrop,
     backdrop: LayerBackdrop,
     chat: ChatPreview,
     onBack: () -> Unit
@@ -325,7 +284,7 @@ private fun ConversationScreen(
                     }
                 }
                 .layerBackdrop(backdrop)
-                .glassBackdrop(glassBackdrop)
+                
         ) {
             LazyColumn(
                 Modifier.fillMaxSize().imePadding(),
@@ -337,18 +296,12 @@ private fun ConversationScreen(
             }
         }
 
-        val headerLamp = rememberGlassLamp()
-        GlassSurface(
+                GlassSurface(
             backdrop = glassBackdrop,
-            material = GlassMaterial.liquid(true, finish = 0.3f).copy(
-                hairline = 1f, farHairline = .7f, rimGlow = .26f, shadow = .42f
-            ),
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp)
-                .height(64.dp).glassLampFollowsFinger(headerLamp),
+                .height(64.dp),
             cornerRadius = 28.dp,
-            lamp = headerLamp,
-            dark = true
         ) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 5.dp),
@@ -367,16 +320,12 @@ private fun ConversationScreen(
             }
         }
 
-        val composerLamp = rememberGlassLamp()
-        GlassSurface(
+                GlassSurface(
             backdrop = glassBackdrop,
-            material = GlassMaterial.liquid(true, finish = 0.48f).copy(
-                hairline = .9f, farHairline = .6f, rimGlow = .18f, shadow = .38f
-            ),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .navigationBarsPadding().imePadding().padding(8.dp)
                 .heightIn(min = 58.dp, max = 116.dp)
-                .glassLampFollowsFinger(composerLamp),
+                ,
             cornerRadius = 28.dp,
             lamp = composerLamp,
             dark = true
@@ -432,9 +381,8 @@ private fun Bubble(msg: Msg) {
 }
 
 @Composable
-private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (Int) -> Unit) {
-    val lamp = rememberGlassLamp()
-    var barPressed by remember { mutableStateOf(false) }
+private fun GlassBottomBar(backdrop: LayerBackdrop, selected: Int, onSelect: (Int) -> Unit) {
+        var barPressed by remember { mutableStateOf(false) }
     val barScale by animateFloatAsState(
         targetValue = if (barPressed) 0.965f else 1f,
         animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
@@ -449,15 +397,6 @@ private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (In
 
     GlassSurface(
         backdrop = backdrop,
-        material = GlassMaterial.liquid(true, finish = 0.72f).copy(
-            hairline = 1f,
-            farHairline = 0.92f,
-            hairlineWidth = 1.35.dp,
-            hairlineFocus = 3.2f,
-            rimGlow = 0.52f,
-            shadow = 0.62f,
-            tintAmount = 0.46f
-        ),
         modifier = Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .height(76.dp)
@@ -465,186 +404,16 @@ private fun GlassBottomBar(backdrop: GlassBackdrop, selected: Int, onSelect: (In
                 scaleX = barScale
                 scaleY = barScale
             }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    barPressed = true
-                    try {
-                        waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                    } finally {
-                        barPressed = false
-                    }
-                }
-            }
-            .glassLampFollowsFinger(lamp),
-        cornerRadius = 38.dp,
-        lamp = lamp,
-        dark = true,
-        lampInk = Color.White
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items.forEachIndexed { index, item ->
-                    val (label, icon, _) = item
-                    val isSelected = selected == index
-                    val interaction = remember { MutableInteractionSource() }
-                    val isPressed by interaction.collectIsPressedAsState()
-                    val scale by animateFloatAsState(
-                        targetValue = if (isPressed) 0.90f else 1f,
-                        animationSpec = spring(
-                            dampingRatio = 0.58f,
-                            stiffness = 520f
-                        ),
-                        label = "tabPressScale"
-                    )
-                    val selectedGlow by animateFloatAsState(
-                        targetValue = if (isSelected) 1f else 0f,
-                        animationSpec = spring(
-                            dampingRatio = 0.82f,
-                            stiffness = 360f
-                        ),
-                        label = "tabSelectedGlow"
-                    )
-
-                    Column(
-                        Modifier.weight(1f)
-                            .fillMaxHeight()
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            }
-                            .clip(RoundedCornerShape(30.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.White.copy(alpha = 0.24f * selectedGlow + if (isPressed) 0.18f else 0f),
-                                        Accent.copy(alpha = 0.22f * selectedGlow + if (isPressed) 0.10f else 0f),
-                                        Color.White.copy(alpha = 0.035f * selectedGlow)
-                                    )
-                                )
-                            )
-                            .border(
-                                width = (0.9f * selectedGlow + if (isPressed) 0.8f else 0f).dp,
-                                brush = Brush.verticalGradient(
-                                    listOf(
-                                        Color.White.copy(alpha = 0.58f * selectedGlow + if (isPressed) 0.35f else 0f),
-                                        Color.White.copy(alpha = 0.08f * selectedGlow)
-                                    )
-                                ),
-                                shape = RoundedCornerShape(30.dp)
-                            )
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = null
-                            ) { onSelect(index) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            icon,
-                            contentDescription = label,
-                            tint = if (isSelected || isPressed) Color.White else MutedText,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            label,
-                            color = if (isSelected || isPressed) Color.White else MutedText,
-                            fontSize = 9.sp,
-                            maxLines = 1,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    }
-                }
-            }
-
-            // Тонкий верхний блик, как отражение света на стеклянной кромке.
-            Box(
-                Modifier.align(Alignment.TopCenter)
-                    .padding(horizontal = 34.dp)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                Color.Transparent,
-                                Color.White.copy(alpha = 0.68f),
-                                Color.White.copy(alpha = 0.24f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-            )
-        }
+            
     }
 }
 
 @Composable
-private fun Page(title: String, glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxSize().layerBackdrop(backdrop).glassBackdrop(glassBackdrop).verticalScroll(rememberScrollState()).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(title, color = PrimaryText, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(8.dp))
-        content()
-        Spacer(Modifier.height(110.dp))
-    }
-}
-
-@Composable
-private fun Card(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().glassSurface(24.dp).padding(vertical = 6.dp), content = content)
-}
-
-@Composable
-private fun Item(icon: ImageVector, color: Color, title: String, sub: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(color),
-            contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = PrimaryText, fontSize = 15.sp)
-            Text(sub, color = MutedText, fontSize = 12.sp)
-        }
-        Icon(Icons.Default.ChevronRight, null, tint = MutedText)
-    }
-}
-
-@Composable
-private fun ContactsPage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop, onOpen: (ChatPreview) -> Unit) = Page("Контакты", glassBackdrop, backdrop) {
-    Card {
-        previewChats.filter { it.name in listOf("Александр", "Мама", "Кирилл", "Олег") }.forEach { c ->
-            Row(
-                Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Avatar(c, 44.dp)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(c.name, color = PrimaryText, fontSize = 16.sp)
-                    Text(if (c.online) "в сети" else "был(а) недавно", color = MutedText, fontSize = 12.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsPage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop) {
+private fun SettingsPage(backdrop: LayerBackdrop) {
     var open by remember { mutableStateOf<String?>(null) }
     var enabled by remember { mutableStateOf(setOf("Уведомления")) }
-    Page("Настройки", glassBackdrop, backdrop) {
-        Card {
+    Page("Настройки", backdrop) {
+        Card(backdrop) {
             Item(Icons.Default.Notifications, Color(0xFFD65C68), "Уведомления", "Звуки и сообщения") { open = "Уведомления" }
             Item(Icons.Default.Lock, Color(0xFF7D8799), "Конфиденциальность", "Кто видит ваши данные") { open = "Конфиденциальность" }
             Item(Icons.Default.DataUsage, Color(0xFF4FAE72), "Данные и память", "Автозагрузка медиа") { open = "Данные и память" }
@@ -670,7 +439,7 @@ private fun SettingsPage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop) 
 }
 
 @Composable
-private fun ProfilePage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop) = Page("Профиль", glassBackdrop, backdrop) {
+private fun ProfilePage(backdrop: LayerBackdrop) = Page("Профиль", backdrop) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar(ChatPreview("Вы", "", "", "В", Accent), 96.dp)
         Spacer(Modifier.height(8.dp))
@@ -683,30 +452,44 @@ private fun ProfilePage(glassBackdrop: GlassBackdrop, backdrop: LayerBackdrop) =
         Item(Icons.Default.Info, Color(0xFFC08A45), "Пара слов о себе", "О себе") { }
     }
 }
-private fun Modifier.glassSurface(radius: Dp): Modifier = liquidGlassPanel(radius)
 
 // Используем тот же полноценный Glass.Regular, что и в Custom Diary.
 // Glass.Clear был слишком прозрачным и визуально выглядел плоской заливкой.
-private fun Modifier.liquidGlassPanel(radius: Dp = 24.dp): Modifier {
+@Composable
+private fun GlassSurface(
+    backdrop: LayerBackdrop,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 24.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier.drawBackdrop(
+            backdrop = backdrop,
+            shape = { RoundedCornerShape(cornerRadius) },
+            effects = {
+                vibrancy()
+                blur(18.dp.toPx())
+                lens(18.dp.toPx(), 24.dp.toPx())
+            },
+            highlight = { Highlight.Default },
+            onDrawSurface = { drawRect(Color.White.copy(alpha = 0.075f)) }
+        ),
+        content = content
+    )
+}
+
+private fun Modifier.liquidGlassPanel(backdrop: LayerBackdrop, radius: Dp = 24.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return this
-        .shadow(
-            elevation = 14.dp,
-            shape = shape,
-            clip = false,
-            spotColor = Color.Black.copy(alpha = 0.55f),
-            ambientColor = Color.Black.copy(alpha = 0.32f)
+    return shadow(14.dp, shape, clip = false, spotColor = Color.Black.copy(alpha = 0.55f),
+        ambientColor = Color.Black.copy(alpha = 0.32f))
+        .drawBackdrop(
+            backdrop = backdrop,
+            shape = { shape },
+            effects = { vibrancy(); blur(18.dp.toPx()); lens(18.dp.toPx(), 24.dp.toPx()) },
+            highlight = { Highlight.Default },
+            onDrawSurface = { drawRect(Color.White.copy(alpha = 0.075f)) }
         )
-        .glassEffect(Glass.Regular, shape)
-        .border(
-            width = 0.9.dp,
-            brush = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = .52f),
-                    Accent.copy(alpha = .25f),
-                    Color.White.copy(alpha = .12f)
-                )
-            ),
-            shape = shape
-        )
+        .border(0.9.dp, Brush.linearGradient(listOf(
+            Color.White.copy(alpha = .52f), Accent.copy(alpha = .25f), Color.White.copy(alpha = .12f)
+        )), shape)
 }
