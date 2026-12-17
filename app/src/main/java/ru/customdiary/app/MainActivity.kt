@@ -114,7 +114,7 @@ private fun LiquidgramApp() {
                         }
                     }
                 ) { padding ->
-                    Column(Modifier.fillMaxSize().padding(padding)) {
+                    Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         when (selectedTab) {
                             0 -> ChatsScreen(search, { search = it }, { selectedChat = it })
                             1 -> SimplePage("Контакты", "Контакты Telegram появятся после подключения аккаунта.", Icons.Default.People)
@@ -172,7 +172,7 @@ private fun ChatsScreen(search: String, onSearch: (String) -> Unit, onOpenChat: 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(0.dp),
-            contentPadding = PaddingValues(bottom = 82.dp)
+            contentPadding = PaddingValues(bottom = 110.dp)
         ) {
             items(previewChats.filter { it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true) }) { chat ->
                 ChatRow(chat = chat, onClick = { onOpenChat(chat) })
@@ -349,11 +349,11 @@ private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp): Modifier {
         )
 }
 
-private fun Modifier.glassSurface(radius: Dp): Modifier = glassPanel(radius)
+private fun Modifier.glassSurface(radius: Dp): Modifier = liquidGlassPanel(radius)
 
 private fun Modifier.liquidGlassPanel(radius: Dp = 24.dp): Modifier {
     val shape = RoundedCornerShape(radius)
-    return this.glassEffect(Glass.Regular, shape).border(
+    return this.glassEffect(Glass.Clear, shape).border(
         width = 0.9.dp,
         brush = Brush.linearGradient(listOf(Color.White.copy(alpha = .52f), Accent.copy(alpha = .25f), Color.White.copy(alpha = .12f))),
         shape = shape
