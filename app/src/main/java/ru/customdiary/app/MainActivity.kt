@@ -15,10 +15,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import com.wexpa.liquidglass.Glass
@@ -120,9 +124,9 @@ private fun LiquidgramApp() {
                     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         when (selectedTab) {
                             0 -> ChatsScreen(search, { search = it }, { selectedChat = it })
-                            1 -> SimplePage("Контакты", "Контакты Telegram появятся после подключения аккаунта.", Icons.Default.People)
-                            2 -> SimplePage("Настройки", "Темы, оформление и параметры Liquidgram.", Icons.Default.Settings)
-                            else -> SimplePage("Профиль", "Ваш аккаунт Telegram и информация профиля.", Icons.Default.Person)
+                            1 -> ContactsPage { selectedChat = it }
+                            2 -> SettingsPage()
+                            else -> ProfilePage()
                         }
                     }
                 }
@@ -372,19 +376,105 @@ private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun SimplePage(title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Spacer(Modifier.height(10.dp))
-        Text("LIQUIDGRAM", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-        Text(title, color = PrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Column(Modifier.fillMaxWidth().glassSurface(24.dp).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, null, tint = Accent, modifier = Modifier.size(38.dp))
-            Spacer(Modifier.height(12.dp))
-            Text(description, color = MutedText, fontSize = 13.sp)
+private fun Page(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(title, color = PrimaryText, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(8.dp))
+        content()
+        Spacer(Modifier.height(110.dp))
+    }
+}
+
+@Composable
+private fun Card(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().glassSurface(24.dp).padding(vertical = 6.dp), content = content)
+}
+
+@Composable
+private fun Item(icon: ImageVector, color: Color, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(color),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Color.White, modifier = Modifier.size(21.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = PrimaryText, fontSize = 15.sp)
+            Text(sub, color = MutedText, fontSize = 12.sp)
+        }
+        Icon(Icons.Default.ChevronRight, null, tint = MutedText)
+    }
+}
+
+@Composable
+private fun ContactsPage(onOpen: (ChatPreview) -> Unit) = Page("Контакты") {
+    Card {
+        previewChats.filter { it.name in listOf("Александр", "Мама", "Кирилл", "Олег") }.forEach { c ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Avatar(c, 44.dp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(c.name, color = PrimaryText, fontSize = 16.sp)
+                    Text(if (c.online) "в сети" else "был(а) недавно", color = MutedText, fontSize = 12.sp)
+                }
+            }
         }
     }
 }
 
+@Composable
+private fun SettingsPage() {
+    var open by remember { mutableStateOf<String?>(null) }
+    var enabled by remember { mutableStateOf(setOf("Уведомления")) }
+    Page("Настройки") {
+        Card {
+            Item(Icons.Default.Notifications, Color(0xFFD65C68), "Уведомления", "Звуки и сообщения") { open = "Уведомления" }
+            Item(Icons.Default.Lock, Color(0xFF7D8799), "Конфиденциальность", "Кто видит ваши данные") { open = "Конфиденциальность" }
+            Item(Icons.Default.DataUsage, Color(0xFF4FAE72), "Данные и память", "Автозагрузка медиа") { open = "Данные и память" }
+            Item(Icons.Default.Palette, Color(0xFF4A8FD0), "Оформление", "Тема и стекло") { open = "Оформление" }
+        }
+    }
+    open?.let { name ->
+        AlertDialog(
+            onDismissRequest = { open = null },
+            title = { Text(name) },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Включено (демо)", Modifier.weight(1f))
+                    Switch(
+                        checked = name in enabled,
+                        onCheckedChange = { enabled = if (it) enabled + name else enabled - name }
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = null }) { Text("Готово") } }
+        )
+    }
+}
+
+@Composable
+private fun ProfilePage() = Page("Профиль") {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Avatar(ChatPreview("Вы", "", "", "В", Accent), 96.dp)
+        Spacer(Modifier.height(8.dp))
+        Text("Ваше имя", color = PrimaryText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("в сети", color = MutedText, fontSize = 13.sp)
+    }
+    Card {
+        Item(Icons.Default.Phone, Color(0xFF4FAE72), "+7 000 000-00-00", "Телефон") { }
+        Item(Icons.Default.AlternateEmail, Color(0xFF4A8FD0), "username", "Имя пользователя") { }
+        Item(Icons.Default.Info, Color(0xFFC08A45), "Пара слов о себе", "О себе") { }
+    }
+}
 private fun Modifier.glassSurface(radius: Dp): Modifier = liquidGlassPanel(radius)
 
 private fun Modifier.liquidGlassPanel(radius: Dp = 24.dp): Modifier {
