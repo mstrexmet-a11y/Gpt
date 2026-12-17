@@ -664,12 +664,11 @@ private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: (
     }
     val toggles = remember(title) { mutableStateMapOf<String, Boolean>() }
     var selected by remember(title) { mutableStateOf(options.firstOrNull().orEmpty()) }
-    Column(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = TextMain) }
-            Text(title, color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-        }
-        LazyColumn(contentPadding = PaddingValues(bottom = 110.dp)) {
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize().layerBackdrop(backdrop),
+            contentPadding = PaddingValues(top = 88.dp, bottom = 110.dp)
+        ) {
             items(options) { option ->
                 val toggleable = title in listOf("Настройки чатов", "Конфиденциальность", "Уведомления и звуки", "Данные и память", "Энергосбережение")
                 Row(
@@ -705,6 +704,19 @@ private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: (
                     color = TextMuted, fontSize = 12.sp,
                     modifier = Modifier.padding(16.dp)
                 )
+            }
+        }
+        GlassPanel(
+            backdrop,
+            Modifier.fillMaxWidth().align(Alignment.TopCenter)
+                .padding(horizontal = 8.dp).statusBarsPadding().padding(top = 5.dp)
+                .height(58.dp),
+            22.dp,
+            .92f
+        ) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = TextMain) }
+                Text(title, color = TextMain, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
