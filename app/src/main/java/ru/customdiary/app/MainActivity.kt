@@ -641,6 +641,7 @@ private fun SettingsPage(backdrop: LayerBackdrop, onOpen: (String) -> Unit) {
 
 @Composable
 private fun SettingsDetailPage(backdrop: LayerBackdrop, title: String, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
     val options = when (title) {
         "Аккаунт" -> listOf("Изменить номер телефона", "Имя пользователя", "О себе", "Двухэтапная аутентификация", "Код-пароль")
         "Добавить аккаунт" -> listOf("Войти по номеру телефона", "Добавить существующий аккаунт")
