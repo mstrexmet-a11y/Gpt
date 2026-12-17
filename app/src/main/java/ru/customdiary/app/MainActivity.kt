@@ -2,6 +2,12 @@ package ru.customdiary.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +68,14 @@ private val previewChats = listOf(
     ChatPreview("Александр", "Окей, договорились!", "12:32", "А", Color(0xFF4C9CBA), 2, true),
     ChatPreview("Разработка Liquidgram", "Ты: начинаем с интерфейса", "11:56", "L", Color(0xFF6E9A76), 5),
     ChatPreview("Школьный чат", "Мария: домашнее задание на завтра", "Вчера", "Ш", Color(0xFFB17D9C)),
-    ChatPreview("Друзья", "Стикер", "Вчера", "Д", Color(0xFFB18B58), 1)
+    ChatPreview("Друзья", "Стикер", "Вчера", "Д", Color(0xFFB18B58), 1),
+    ChatPreview("Мама", "Позвони, когда освободишься", "Пн", "М", Color(0xFFC0705A)),
+    ChatPreview("Кирилл", "Скинул файл", "Пн", "К", Color(0xFF4F8F7A)),
+    ChatPreview("Новости", "Вышло обновление", "Пн", "Н", Color(0xFF5A78B8)),
+    ChatPreview("Игры", "Кто сегодня вечером?", "Пн", "И", Color(0xFF8A62A8)),
+    ChatPreview("Олег", "Голосовое сообщение", "Пн", "О", Color(0xFF9A8A4A)),
+    ChatPreview("Музыка", "Новый плейлист", "Пн", "М", Color(0xFFB0607E)),
+    ChatPreview("Тест стекла", "Этот текст должен изгибаться у краёв", "Пн", "Т", Color(0xFF3F93A8))
 )
 
 @Composable
@@ -103,16 +116,6 @@ private fun LiquidgramApp() {
                     bottomBar = {
                         GlassBottomBar(selected = selectedTab, onSelect = { selectedTab = it })
                     },
-                    floatingActionButton = {
-                        if (selectedTab == 0) {
-                            FloatingActionButton(
-                                onClick = { },
-                                containerColor = Accent,
-                                contentColor = Background,
-                                shape = RoundedCornerShape(20.dp)
-                            ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Новое сообщение") }
-                        }
-                    }
                 ) { padding ->
                     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         when (selectedTab) {
@@ -131,84 +134,40 @@ private fun LiquidgramApp() {
 
 @Composable
 private fun ChatsScreen(search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("LIQUIDGRAM", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
-                Text("Сообщения", color = PrimaryText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            }
-            Box(Modifier.size(46.dp).glassSurface(16.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Edit, contentDescription = "Новое сообщение", tint = Accent)
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        OutlinedTextField(
-            value = search,
-            onValueChange = onSearch,
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Поиск", color = MutedText) },
-            leadingIcon = { Icon(Icons.Default.Search, null, tint = MutedText) },
-            singleLine = true,
-            shape = RoundedCornerShape(18.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Accent.copy(alpha = .7f),
-                unfocusedBorderColor = Color.White.copy(alpha = .10f),
-                focusedContainerColor = GlassFill,
-                unfocusedContainerColor = GlassFill,
-                focusedTextColor = PrimaryText,
-                unfocusedTextColor = PrimaryText
-            )
-        )
-        Spacer(Modifier.height(18.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Все чаты", color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            Spacer(Modifier.width(8.dp))
-            Text("5", color = MutedText, fontSize = 12.sp)
-            Spacer(Modifier.weight(1f))
-            Icon(Icons.Default.Tune, contentDescription = "Фильтры", tint = MutedText, modifier = Modifier.size(19.dp))
-        }
-        Spacer(Modifier.height(10.dp))
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            contentPadding = PaddingValues(bottom = 110.dp)
-        ) {
-            items(previewChats.filter { it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true) }) { chat ->
-                ChatRow(chat = chat, onClick = { onOpenChat(chat) })
-            }
-        }
+    val chats = previewChats.filter {
+        it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true)
     }
-}
-
-@Composable
-private fun ChatRow(chat: ChatPreview, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box {
-            Box(Modifier.size(50.dp).clip(CircleShape).background(
-                Brush.linearGradient(listOf(chat.color, chat.color.copy(alpha = .48f)))
-            ), contentAlignment = Alignment.Center) {
-                Text(chat.initials, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            }
-            if (chat.online) {
-                Box(Modifier.align(Alignment.BottomEnd).size(13.dp).clip(CircleShape)
-                    .background(Color(0xFF70D7A0)).border(2.dp, Color(0xFF171C2A), CircleShape))
-            }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 132.dp, bottom = 110.dp)
+        ) {
+            items(chats) { chat -> ChatRow(chat) { onOpenChat(chat) } }
         }
-        Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(chat.name, color = PrimaryText, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Text(chat.message, color = MutedText, fontSize = 12.sp, maxLines = 1)
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(chat.time, color = MutedText, fontSize = 10.sp)
-            if (chat.unread > 0) {
-                Box(Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp).clip(CircleShape)
-                    .background(Accent).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
-                    Text(chat.unread.toString(), color = Background, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().glassSurface(28.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Liquidgram", color = PrimaryText, fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.Edit, "Новое сообщение", tint = PrimaryText)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().glassSurface(24.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Search, null, tint = MutedText, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(10.dp))
+                Box(Modifier.weight(1f)) {
+                    if (search.isEmpty()) Text("Поиск", color = MutedText)
+                    BasicTextField(
+                        value = search, onValueChange = onSearch, singleLine = true,
+                        textStyle = TextStyle(color = PrimaryText, fontSize = 16.sp),
+                        cursorBrush = SolidColor(Accent),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -216,47 +175,149 @@ private fun ChatRow(chat: ChatPreview, onClick: () -> Unit) {
 }
 
 @Composable
+private fun Avatar(chat: ChatPreview, size: Dp) {
+    Box(
+        Modifier.size(size).clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(chat.color, chat.color.copy(alpha = .6f)))),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(chat.initials, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun ChatRow(chat: ChatPreview, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(chat, 56.dp)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Column(Modifier.padding(top = 11.dp, bottom = 11.dp, end = 14.dp)) {
+                Row {
+                    Text(chat.name, color = PrimaryText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(chat.time, color = MutedText, fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(5.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(chat.message, color = MutedText, fontSize = 14.sp, maxLines = 1,
+                        modifier = Modifier.weight(1f))
+                    if (chat.unread > 0) {
+                        Box(
+                            Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+                                .clip(CircleShape).background(Accent).padding(horizontal = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text("${chat.unread}", color = Background, fontSize = 12.sp) }
+                    }
+                }
+            }
+            HorizontalDivider(color = Color.White.copy(alpha = .07f))
+        }
+    }
+}
+
+private data class Msg(val text: String, val time: String, val mine: Boolean)
+
+@Composable
 private fun ConversationScreen(chat: ChatPreview, onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(Modifier.fillMaxWidth().glassSurface(20.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Назад", tint = PrimaryText) }
-            Box(Modifier.size(40.dp).clip(CircleShape).background(chat.color), contentAlignment = Alignment.Center) {
-                Text(chat.initials, color = Color.White, fontWeight = FontWeight.Bold)
+    val messages = remember {
+        mutableStateListOf<Msg>().apply {
+            repeat(4) {
+                add(Msg("Привет! Как тебе новое стекло?", "12:30", false))
+                add(Msg("Выглядит отлично, прокрути сообщения под шапку", "12:31", true))
+                add(Msg(chat.message, chat.time, false))
             }
+        }
+    }
+    BackHandler(onBack = onBack)
+    Box(Modifier.fillMaxSize().drawBehind {
+        val step = 72.dp.toPx()
+        var y = 0f
+        var row = 0
+        while (y < size.height) {
+            var x = if (row % 2 == 0) 0f else step / 2
+            while (x < size.width) {
+                drawCircle(Accent.copy(alpha = .16f), 9.dp.toPx(), Offset(x, y))
+                drawCircle(Mint.copy(alpha = .14f), 4.dp.toPx(), Offset(x + step / 3, y + step / 3))
+                x += step
+            }
+            y += step / 2
+            row++
+        }
+    }) {
+        LazyColumn(
+            Modifier.fillMaxSize().imePadding(),
+            reverseLayout = true,
+            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 110.dp, bottom = 100.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(messages.asReversed()) { Bubble(it) }
+        }
+        Row(
+            Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(8.dp)
+                .fillMaxWidth().glassSurface(30.dp).padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад", tint = PrimaryText)
+            }
+            Avatar(chat, 40.dp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(chat.name, color = PrimaryText, fontWeight = FontWeight.SemiBold)
-                Text(if (chat.online) "в сети" else "был(а) недавно", color = MutedText, fontSize = 11.sp)
+                Text(chat.name, color = PrimaryText, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(if (chat.online) "в сети" else "был(а) недавно", color = MutedText, fontSize = 12.sp)
             }
-            IconButton(onClick = { }) { Icon(Icons.Default.Call, "Позвонить", tint = Accent) }
             IconButton(onClick = { }) { Icon(Icons.Default.MoreVert, "Ещё", tint = PrimaryText) }
         }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Forum, null, tint = Accent, modifier = Modifier.size(38.dp))
-                Text("Чат Liquidgram", color = PrimaryText, fontWeight = FontWeight.Bold)
-                Text("Пока это макет интерфейса. Реальные сообщения\nподключим вместе с Telegram-клиентом.", color = MutedText, fontSize = 12.sp)
+        Row(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(8.dp)
+                .fillMaxWidth().glassSurface(28.dp).padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { }) { Icon(Icons.Default.AttachFile, "Вложение", tint = MutedText) }
+            Box(Modifier.weight(1f)) {
+                if (message.isEmpty()) Text("Сообщение", color = MutedText)
+                BasicTextField(
+                    value = message, onValueChange = { message = it }, maxLines = 4,
+                    textStyle = TextStyle(color = PrimaryText, fontSize = 16.sp),
+                    cursorBrush = SolidColor(Accent),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            IconButton(onClick = {
+                if (message.isNotBlank()) {
+                    messages.add(Msg(message.trim(), "сейчас", true))
+                    message = ""
+                }
+            }) {
+                Icon(if (message.isBlank()) Icons.Default.Mic else Icons.AutoMirrored.Filled.Send,
+                    "Отправить", tint = Accent)
             }
         }
-        Row(Modifier.fillMaxWidth().glassSurface(22.dp).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { }) { Icon(Icons.Default.Add, "Вложение", tint = MutedText) }
-            TextField(
-                value = message,
-                onValueChange = { message = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Сообщение", color = MutedText) },
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedTextColor = PrimaryText,
-                    unfocusedTextColor = PrimaryText,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent
-                ),
-                maxLines = 4
-            )
-            IconButton(onClick = { }) { Icon(Icons.AutoMirrored.Filled.Send, "Отправить", tint = Accent) }
+    }
+}
+
+@Composable
+private fun Bubble(msg: Msg) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (msg.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+        Column(
+            Modifier.widthIn(max = 290.dp)
+                .clip(RoundedCornerShape(18.dp, 18.dp, if (msg.mine) 4.dp else 18.dp, if (msg.mine) 18.dp else 4.dp))
+                .background(if (msg.mine) Color(0xFF5B4FC4) else Color(0xFF1D2536))
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            Text(msg.text, color = PrimaryText, fontSize = 15.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(msg.time, color = Color.White.copy(alpha = .6f), fontSize = 11.sp)
+                if (msg.mine) {
+                    Spacer(Modifier.width(3.dp))
+                    Icon(Icons.Default.DoneAll, null, tint = Mint, modifier = Modifier.size(14.dp))
+                }
+            }
         }
     }
 }
@@ -322,31 +383,6 @@ private fun SimplePage(title: String, description: String, icon: androidx.compos
             Text(description, color = MutedText, fontSize = 13.sp)
         }
     }
-}
-
-private fun Modifier.glassPanel(radius: androidx.compose.ui.unit.Dp): Modifier {
-    val shape = RoundedCornerShape(radius)
-    return this.clip(shape)
-        .background(
-            Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = .105f),
-                    Color(0xFF879BCB).copy(alpha = .075f),
-                    Color(0xFF45577F).copy(alpha = .12f)
-                )
-            )
-        )
-        .border(
-            width = 0.8.dp,
-            brush = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = .34f),
-                    Color.White.copy(alpha = .07f),
-                    Accent.copy(alpha = .20f)
-                )
-            ),
-            shape = shape
-        )
 }
 
 private fun Modifier.glassSurface(radius: Dp): Modifier = liquidGlassPanel(radius)
