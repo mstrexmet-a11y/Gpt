@@ -26,10 +26,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import com.wexpa.liquidglass.Glass
-import com.wexpa.liquidglass.GlassTabBar
-import com.wexpa.liquidglass.GlassTabBarStyle
 import com.wexpa.liquidglass.LiquidGlassTheme
 import com.wexpa.liquidglass.glassEffect
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +95,7 @@ private fun LiquidgramApp() {
     var selectedChat by remember { mutableStateOf<ChatPreview?>(null) }
 
     LiquidGlassTheme(dark = true, background = Background, renderScale = 1f) {
+    val backdrop = rememberLayerBackdrop()
     MaterialTheme(colorScheme = darkColorScheme(
         background = Background,
         surface = Color(0xFF171C2A),
@@ -113,20 +120,20 @@ private fun LiquidgramApp() {
             )
 
             if (selectedChat != null) {
-                ConversationScreen(chat = selectedChat!!, onBack = { selectedChat = null })
+                ConversationScreen(backdrop = backdrop, chat = selectedChat!!, onBack = { selectedChat = null })
             } else {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
-                        GlassBottomBar(selected = selectedTab, onSelect = { selectedTab = it })
+                        GlassBottomBar(backdrop = backdrop, selected = selectedTab, onSelect = { selectedTab = it })
                     },
                 ) { padding ->
                     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
                         when (selectedTab) {
-                            0 -> ChatsScreen(search, { search = it }, { selectedChat = it })
-                            1 -> ContactsPage { selectedChat = it }
-                            2 -> SettingsPage()
-                            else -> ProfilePage()
+                            0 -> ChatsScreen(backdrop, search, { search = it }, { selectedChat = it })
+                            1 -> ContactsPage(backdrop) { selectedChat = it }
+                            2 -> SettingsPage(backdrop)
+                            else -> ProfilePage(backdrop)
                         }
                     }
                 }
@@ -137,20 +144,27 @@ private fun LiquidgramApp() {
 }
 
 @Composable
-private fun ChatsScreen(search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
+private fun ChatsScreen(backdrop: Backdrop, search: String, onSearch: (String) -> Unit, onOpenChat: (ChatPreview) -> Unit) {
     val chats = previewChats.filter {
         it.name.contains(search, ignoreCase = true) || it.message.contains(search, ignoreCase = true)
     }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().layerBackdrop(backdrop),
             contentPadding = PaddingValues(top = 132.dp, bottom = 110.dp)
         ) {
             items(chats) { chat -> ChatRow(chat) { onOpenChat(chat) } }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(
-                Modifier.fillMaxWidth().glassSurface(28.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+                Modifier.fillMaxWidth()
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RoundedCornerShape(28.dp) },
+                        effects = { vibrancy(); blur(18f); lens(24f, 24f, depthEffect = true, chromaticAberration = true) },
+                        highlight = { Highlight(width = 1.dp) }
+                    )
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Liquidgram", color = PrimaryText, fontSize = 20.sp,
@@ -159,7 +173,14 @@ private fun ChatsScreen(search: String, onSearch: (String) -> Unit, onOpenChat: 
             }
             Spacer(Modifier.height(8.dp))
             Row(
-                Modifier.fillMaxWidth().glassSurface(24.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth()
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RoundedCornerShape(24.dp) },
+                        effects = { vibrancy(); blur(16f); lens(20f, 20f, depthEffect = true, chromaticAberration = true) },
+                        highlight = { Highlight(width = 1.dp) }
+                    )
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.Search, null, tint = MutedText, modifier = Modifier.size(20.dp))
@@ -225,7 +246,7 @@ private fun ChatRow(chat: ChatPreview, onClick: () -> Unit) {
 private data class Msg(val text: String, val time: String, val mine: Boolean)
 
 @Composable
-private fun ConversationScreen(chat: ChatPreview, onBack: () -> Unit) {
+private fun ConversationScreen(backdrop: Backdrop, chat: ChatPreview, onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     val messages = remember {
         mutableStateListOf<Msg>().apply {
@@ -253,7 +274,7 @@ private fun ConversationScreen(chat: ChatPreview, onBack: () -> Unit) {
         }
     }) {
         LazyColumn(
-            Modifier.fillMaxSize().imePadding(),
+            Modifier.fillMaxSize().imePadding().layerBackdrop(backdrop),
             reverseLayout = true,
             contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 110.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -262,7 +283,14 @@ private fun ConversationScreen(chat: ChatPreview, onBack: () -> Unit) {
         }
         Row(
             Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(8.dp)
-                .fillMaxWidth().glassSurface(30.dp).padding(6.dp),
+                .fillMaxWidth()
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { RoundedCornerShape(30.dp) },
+                    effects = { vibrancy(); blur(22f); lens(28f, 28f, depthEffect = true, chromaticAberration = true) },
+                    highlight = { Highlight(width = 1.dp) }
+                )
+                .padding(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -278,7 +306,14 @@ private fun ConversationScreen(chat: ChatPreview, onBack: () -> Unit) {
         }
         Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(8.dp)
-                .fillMaxWidth().glassSurface(28.dp).padding(4.dp),
+                .fillMaxWidth()
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { RoundedCornerShape(28.dp) },
+                    effects = { vibrancy(); blur(22f); lens(28f, 28f, depthEffect = true, chromaticAberration = true) },
+                    highlight = { Highlight(width = 1.dp) }
+                )
+                .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { }) { Icon(Icons.Default.AttachFile, "Вложение", tint = MutedText) }
@@ -327,7 +362,7 @@ private fun Bubble(msg: Msg) {
 }
 
 @Composable
-private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
+private fun GlassBottomBar(backdrop: Backdrop, selected: Int, onSelect: (Int) -> Unit) {
     val items = listOf(
         Triple("Чаты", Icons.Default.ChatBubble, 0),
         Triple("Контакты", Icons.Default.People, 1),
@@ -335,50 +370,66 @@ private fun GlassBottomBar(selected: Int, onSelect: (Int) -> Unit) {
         Triple("Профиль", Icons.Default.Person, 3)
     )
 
-    GlassTabBar(
-        itemCount = items.size,
-        selectedIndex = selected,
-        onSelected = onSelect,
-        style = GlassTabBarStyle.Calm(dark = true).copy(
-            bar = GlassTabBarStyle.Ios27.bar,
-            height = 68.dp,
-            lensOverflow = 6.dp,
-            lensExtraWidth = 22.dp,
-            heldScale = 1.06f,
-            heldLift = 0.08f,
-            touchLift = true
-        ),
-        modifier = Modifier
+    Row(
+        Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .shadow(18.dp, RoundedCornerShape(percent = 50), clip = false),
-        motionEnabled = true
-    ) { index, isSelected ->
-        val (label, icon, _) = items[index]
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Icon(
-                icon,
-                contentDescription = label,
-                tint = if (isSelected) Accent else MutedText,
-                modifier = Modifier.size(21.dp)
+            .height(70.dp)
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { RoundedCornerShape(35.dp) },
+                effects = {
+                    vibrancy()
+                    blur(26f)
+                    lens(34f, 34f, depthEffect = true, chromaticAberration = true)
+                },
+                highlight = { Highlight(width = 1.2.dp) }
             )
-            Text(
-                label,
-                color = if (isSelected) Accent else MutedText,
-                fontSize = 9.sp,
-                maxLines = 1
-            )
+            .padding(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items.forEachIndexed { index, item ->
+            val (label, icon, _) = item
+            val isSelected = selected == index
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(28.dp))
+                    .then(
+                        if (isSelected) Modifier
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = .32f), Color.White.copy(alpha = .08f))
+                                )
+                            )
+                            .border(
+                                0.8.dp,
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = .62f), Color.White.copy(alpha = .06f))
+                                ),
+                                RoundedCornerShape(28.dp)
+                            )
+                        else Modifier
+                    )
+                    .clickable { onSelect(index) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(icon, contentDescription = label, tint = if (isSelected) Color.White else MutedText,
+                    modifier = Modifier.size(21.dp))
+                Spacer(Modifier.height(3.dp))
+                Text(label, color = if (isSelected) Color.White else MutedText, fontSize = 9.sp, maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
-private fun Page(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun Page(title: String, backdrop: Backdrop, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        Modifier.fillMaxSize().layerBackdrop(backdrop).verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(title, color = PrimaryText, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
@@ -413,7 +464,7 @@ private fun Item(icon: ImageVector, color: Color, title: String, sub: String, on
 }
 
 @Composable
-private fun ContactsPage(onOpen: (ChatPreview) -> Unit) = Page("Контакты") {
+private fun ContactsPage(backdrop: Backdrop, onOpen: (ChatPreview) -> Unit) = Page("Контакты", backdrop) {
     Card {
         previewChats.filter { it.name in listOf("Александр", "Мама", "Кирилл", "Олег") }.forEach { c ->
             Row(
@@ -432,10 +483,10 @@ private fun ContactsPage(onOpen: (ChatPreview) -> Unit) = Page("Контакты
 }
 
 @Composable
-private fun SettingsPage() {
+private fun SettingsPage(backdrop: Backdrop) {
     var open by remember { mutableStateOf<String?>(null) }
     var enabled by remember { mutableStateOf(setOf("Уведомления")) }
-    Page("Настройки") {
+    Page("Настройки", backdrop) {
         Card {
             Item(Icons.Default.Notifications, Color(0xFFD65C68), "Уведомления", "Звуки и сообщения") { open = "Уведомления" }
             Item(Icons.Default.Lock, Color(0xFF7D8799), "Конфиденциальность", "Кто видит ваши данные") { open = "Конфиденциальность" }
@@ -462,7 +513,7 @@ private fun SettingsPage() {
 }
 
 @Composable
-private fun ProfilePage() = Page("Профиль") {
+private fun ProfilePage(backdrop: Backdrop) = Page("Профиль", backdrop) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Avatar(ChatPreview("Вы", "", "", "В", Accent), 96.dp)
         Spacer(Modifier.height(8.dp))
