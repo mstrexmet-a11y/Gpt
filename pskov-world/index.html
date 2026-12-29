@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PSKOV WORLD — 3D city</title>
+<link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif}*{box-sizing:border-box}html,body,#map{width:100%;height:100%;margin:0;overflow:hidden;background:#101820}#map{position:absolute;inset:0}
+#top{position:absolute;z-index:5;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}.panel{pointer-events:auto;background:rgba(12,19,27,.82);border:1px solid #ffffff20;border-radius:15px;padding:11px 14px;backdrop-filter:blur(16px);box-shadow:0 8px 30px #0005}.brand{font-weight:850;letter-spacing:2px;font-size:14px}.sub{font-size:10px;color:#aab8c5;margin-top:3px}.status{font-size:12px;color:#d9e5ed;text-align:right}.status b{color:#8de1b3}
+#help{position:absolute;z-index:5;left:12px;bottom:12px;max-width:330px;font-size:11px;line-height:1.55;color:#d2dce4}#actions{position:absolute;z-index:6;right:12px;bottom:12px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:52%}button{border:1px solid #ffffff25;background:#172633eF;color:#f2f7fa;border-radius:11px;padding:10px 12px;font-weight:650;font-size:12px;cursor:pointer;backdrop-filter:blur(12px)}button:active{transform:scale(.97)}button.primary{background:#1b765c;border-color:#50c99c}#hint{position:absolute;z-index:7;left:50%;top:80px;transform:translateX(-50%);background:#0b141ddd;border:1px solid #ffffff25;padding:8px 12px;border-radius:10px;font-size:12px;white-space:nowrap;pointer-events:none}.car-pin{width:26px;height:42px;display:grid;place-items:center;filter:drop-shadow(0 3px 4px #0009)}.car-pin svg{width:26px;height:42px}.person-pin{font-size:18px;text-shadow:0 2px 4px #000}.poi-pin{font-size:17px;filter:drop-shadow(0 2px 3px #000)}#cross{position:absolute;z-index:4;left:50%;top:50%;width:7px;height:7px;border:1px solid #ffffff88;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+@media(max-width:600px){#help{max-width:230px;font-size:10px}#actions{max-width:58%}button{padding:9px;font-size:11px}}
+</style></head>
+<body><div id="map"></div><div id="cross"></div>
+<div id="top"><div class="panel"><div class="brand">PSKOV / WORLD</div><div class="sub">OPEN CITY SIMULATOR · BUILD 0.3</div></div><div class="panel status"><div id="mode">ПЕШКОМ</div><div id="coords">57.8194, 28.3325</div><div><b id="load">Загрузка карты…</b></div></div></div>
+<div id="hint">WASD — движение · мышь — обзор · E — сесть/выйти</div>
+<div class="panel" id="help">Городские здания и улицы отображаются по данным OpenStreetMap. Нажми «Старт», затем используй WASD. Подойди к синей машине и нажми E. Колёсико мыши — масштаб.</div>
+<div id="actions"><button id="start" class="primary">▶ Старт</button><button id="modeBtn">🚶 Пешком</button><button id="home">⌖ Центр</button><button id="zoom">3D</button></div>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const center=[28.3325,57.8194];
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center,zoom:14.2,pitch:62,bearing:-18,antialias:true, maxZoom:19});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-left');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+let started=false,driving=false,heading=0,speed=0,keys={},last=0,carPos=[28.3325,57.8194],playerPos=[28.3325,57.8194],carMarker,traffic=[],people=[],decor=[],raf=0;
+const carEl=document.createElement('div');carEl.className='car-pin';carEl.innerHTML='<svg viewBox="0 0 30 48"><path d="M8 4 Q15 0 22 4 L27 15 L27 38 Q15 47 3 38 L3 15Z" fill="#168bdb" stroke="#bce9ff" stroke-width="1.5"/><path d="M7 14 L23 14 L21 23 L9 23Z" fill="#18384c"/><path d="M7 29 L23 29 L22 37 L8 37Z" fill="#17384c"/><rect x="2" y="12" width="4" height="7" rx="1" fill="#eaf7ff"/><rect x="24" y="12" width="4" height="7" rx="1" fill="#eaf7ff"/></svg>';
+function addBuildings(){const s=map.getStyle().sources;const src=Object.keys(s).find(k=>s[k].type==='vector');if(!src)return;const layers=map.getStyle().layers;const before=layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-field'])?.id;
+if(!map.getLayer('pskov-3d-buildings'))map.addLayer({id:'pskov-3d-buildings',source:src,'source-layer':'building',type:'fill-extrusion',minzoom:13,paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],['get','height'],8],0,'#9babb4',20,'#b8a89b',60,'#7f929e'],'fill-extrusion-height':['coalesce',['get','render_height'],['get','height'],['*',['coalesce',['get','building:levels'],2],3.1]],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.91}},before);
+}
+function marker(el,pos,opts={}){return new maplibregl.Marker({element:el,anchor:'center',rotationAlignment:'map',...opts}).setLngLat(pos).addTo(map)}
+function makeTraffic(){const icons=['🚕','🚙','🚗','🚐','🚚'];for(let i=0;i<13;i++){const el=document.createElement('div');el.className='poi-pin';el.textContent=icons[i%icons.length];const lng=center[0]+(Math.random()-.5)*.045,lat=center[1]+(Math.random()-.5)*.03;const m=marker(el,[lng,lat]);traffic.push({m,p:[lng,lat],a:Math.random()*6.28,v:.000002+Math.random()*.000002});}
+for(let i=0;i<22;i++){const el=document.createElement('div');el.className='person-pin';el.textContent=['🚶','🚶‍♀️','🚴','🧍'][i%4];const p=[center[0]+(Math.random()-.5)*.035,center[1]+(Math.random()-.5)*.025];const m=marker(el,p);people.push({m,p,a:Math.random()*6.28,v:.0000006+Math.random()*.0000008});}
+const items=[['🚦',28.332,57.819],['🚏',28.326,57.823],['🪑',28.339,57.817],['🚲',28.344,57.821],['💡',28.321,57.815],['🌳',28.335,57.828],['🌳',28.316,57.822],['🛑',28.349,57.816]];
+items.forEach(([icon,lng,lat])=>{const el=document.createElement('div');el.className='poi-pin';el.textContent=icon;decor.push(marker(el,[lng,lat]));});
+}
+function updateStatus(){const p=driving?carPos:playerPos;$('coords').textContent=p[1].toFixed(5)+', '+p[0].toFixed(5);$('mode').textContent=driving?'ЗА РУЛЁМ':'ПЕШКОМ';$('modeBtn').textContent=driving?'🚗 За рулём':'🚶 Пешком';}
+function nearCar(){return Math.hypot((playerPos[0]-carPos[0])*70000,(playerPos[1]-carPos[1])*111000)<22}
+function toggleVehicle(){if(!started)return;if(driving){driving=false;playerPos=[carPos[0]+.00012,carPos[1]+.00008];speed=0;}else if(nearCar()){driving=true;speed=0;}else{$('hint').textContent='Подойди ближе к синей машине, чтобы сесть';setTimeout(()=>$('hint').textContent='WASD — движение · мышь — обзор · E — сесть/выйти',1800);}updateStatus();}
+function step(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(started){const p=driving?carPos:playerPos;const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),turn=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);heading+=turn*dt*(driving?1.45:1.9);const v=driving?Math.max(-.00011,Math.min(.00024,speed)):0.000035;if(driving){speed+=(forward>0?.00014:forward<0?-.00018: -speed*2.5)*dt;speed=Math.max(-.00008,Math.min(.00017,speed));}else if(forward){p[0]+=Math.sin(heading)*v*forward*dt*60;p[1]+=Math.cos(heading)*v*forward*dt*60;}
+if(driving){p[0]+=Math.sin(heading)*speed*dt*60;p[1]+=Math.cos(heading)*speed*dt*60;carMarker.setLngLat(p).setRotation(heading*180/Math.PI); }
+map.easeTo({center:p,bearing:-heading*180/Math.PI,pitch:driving?68:62,zoom:driving?17:16,duration:0});updateStatus();}
+traffic.forEach((o,i)=>{o.a+=dt*.15;o.p[0]+=Math.cos(o.a)*o.v*dt*60;o.p[1]+=Math.sin(o.a)*o.v*dt*60;o.m.setLngLat(o.p).setRotation(o.a*57.3);});people.forEach(o=>{o.a+=dt*.1;o.p[0]+=Math.cos(o.a)*o.v*dt*60;o.p[1]+=Math.sin(o.a)*o.v*dt*60;o.m.setLngLat(o.p);});raf=requestAnimationFrame(step);}
+map.on('load',()=>{try{addBuildings();makeTraffic();carMarker=marker(carEl,carPos);$('load').textContent='Карта загружена';}catch(e){$('load').textContent='Ошибка слоя: '+e.message;}});
+map.on('error',e=>{if($('load').textContent==='Загрузка карты…')$('load').textContent='Проверяю тайлы…';console.warn('Map error',e.error||e);});
+$('start').onclick=()=>{started=true;$('start').textContent='⏸ Пауза';$('hint').textContent='WASD — движение · E — сесть/выйти';map.easeTo({center:playerPos,zoom:16,pitch:62,duration:900});if(!raf)raf=requestAnimationFrame(step);};
+$('modeBtn').onclick=toggleVehicle;$('home').onclick=()=>map.flyTo({center,zoom:14.5,pitch:62,bearing:-18,duration:1200});$('zoom').onclick=()=>map.easeTo({pitch:map.getPitch()>40?0:62,duration:700});
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k==='e')toggleVehicle();});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);window.addEventListener('blur',()=>keys={});
+})();
+</script></body></html>
